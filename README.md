@@ -20,6 +20,7 @@ It is a single web page, built with [three.js](https://threejs.org). It needs no
 | **Sculpt tools** | **Stretch** (drag a hand down and the whole arm lengthens from the shoulder; pull a fingertip, the head or a foot), **Pull**, **Inflate**, **Twist**, **Smooth**, **Restore**, with mirror symmetry and a one-joint mode. The skeleton is rebuilt from the clay, so a sculpted body still animates correctly. |
 | **Look at / zoom** | Tap a finger, an eye or a foot to fly in close. Scroll or pinch to zoom anywhere, and drag the background to turn. |
 | **Pose** | Rest, Stand, Look around, Walk, Catwalk, Run, Sneak, Zombie, Sad, Dance, Batter. |
+| **Motion and physics** | Walks, runs and dances travel through space in a wide loop, with steps scaled to leg length and feet kept on the floor. Breasts, belly, buttocks and thighs move on springs whose looseness follows weight, breast size and muscle. Hair swings with inertia and keeps hanging under gravity when the head tilts. Skirts lag and flare. Switches and sliders are on the Body tab. |
 | **Material** | Skin, clay, plaster, wax, porcelain, bronze, chrome. |
 | **Archive** | A numbered log of every alteration, with undo and redo. |
 
@@ -62,6 +63,7 @@ Nothing is saved between visits: reloading the page resets the figure.
 - **Skin, brows and stubble:** a texture rendered on the GPU in the mesh's UV layout from region masks: mottling, flushed cheeks, nose and ears, lip colour, eyebrow strands and scalp stubble.
 - **Hair:** 3,600–4,400 strand cards per style grown from scalp points, combed along a part, under gravity, hugging the skull and kept outside the head and shoulders.
 - **Clothing:** garments are cut from the body by skeleton-based region masks with clean clipped hems, offset from the skin and smoothed to drape. Skirts are hanging rings re-collided against the legs every frame.
+- **Physics:** the hips' forward travel in each animation is separated out and applied to the whole figure (root motion), scaled by leg length, so feet stay planted instead of sliding. Each frame the lowest point of the feet is held on the floor. Soft tissue, hair and skirts use damped springs that trail their anchor bones; the lag is turned into vertex offsets in the shader, in rest-pose space, so it works in every pose. Hair also re-aligns with gravity when the head tilts.
 
 ### Rebuilding the data (optional)
 
@@ -93,6 +95,7 @@ Brows, lashes, hair, skin detail, fabrics and garments are generated in the brow
 
 ## Known limits
 
-- Hair and clothing have no physics: they move with the body but don't swing, bounce or wrinkle.
+- Secondary motion is spring-based, not a full simulation: hair, skin and fabric don't collide with each other, and garments other than skirts don't wrinkle.
+- Joints use standard linear-blend skinning, so extreme bends (wrists, shoulders) can lose a little volume.
 - Hair tips and garment hems can look rough in extreme close-ups.
 - The page downloads about 10 MB on first load.

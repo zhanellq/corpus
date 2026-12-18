@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CORPUS clay body</title>
-<meta name="claude:search" content="CORPUS, a realistic 3D human figure you shape with measured body and face sliders, give expressions, hair, eye colour and clothing, and sculpt like modelling clay. Drag a hand to stretch the whole arm, pull fingers long, twist limbs, inflate or smooth the surface, and tap a finger or an eye to fly in close. Rendered in clay, plaster, wax, porcelain, bronze or chrome, it can walk or hold poses while keeping every change, and logs each change as an archive of alterations. Similar to a digital sculpting app or a 3D mannequin.">
+<meta name="claude:search" content="CORPUS, a realistic 3D human figure you shape with measured body and face sliders, give expressions, hair, eye colour and clothing, and sculpt like modelling clay; walks travel with planted feet while soft tissue, hair and skirts move on springs. Drag a hand to stretch the whole arm, pull fingers long, twist limbs, inflate or smooth the surface, and tap a finger or an eye to fly in close. Rendered in clay, plaster, wax, porcelain, bronze or chrome, it can walk or hold poses while keeping every change, and logs each change as an archive of alterations. Similar to a digital sculpting app or a 3D mannequin.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -889,17 +889,17 @@ function enhanceHuman(h,meshes){const D=h.D,S=h.S;
    for(const e of[0,1]){uv[(o+e)*2]=roots[i].u0+e*.45;uv[(o+e)*2+1]=s;col[(o+e)*3]=col[(o+e)*3+1]=col[(o+e)*3+2]=b}
    if(k<K)idx.push(o,o+1,o+3,o,o+3,o+2)}
   cg.setAttribute('position',new THREE.BufferAttribute(pos,3));cg.setAttribute('normal',new THREE.BufferAttribute(nor,3));cg.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-  cg.setAttribute('color',new THREE.BufferAttribute(col,3));cg.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));cg.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));cg.setIndex(idx);
+  cg.setAttribute('hs',new THREE.BufferAttribute(new Float32Array(nv*2),2));cg.setAttribute('color',new THREE.BufferAttribute(col,3));cg.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));cg.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));cg.setIndex(idx);
   cs={style,sp,roots,pos,nor,si,sw}}
  const V3=()=>new V(),bb=(list,P)=>{const lo=new V(1e9,1e9,1e9),hi=new V(-1e9,-1e9,-1e9);for(const i of list){lo.x=Math.min(lo.x,P[i*3]);lo.y=Math.min(lo.y,P[i*3+1]);lo.z=Math.min(lo.z,P[i*3+2]);hi.x=Math.max(hi.x,P[i*3]);hi.y=Math.max(hi.y,P[i*3+1]);hi.z=Math.max(hi.z,P[i*3+2])}
   return{c:lo.clone().add(hi).multiplyScalar(.5),r:hi.clone().sub(lo).multiplyScalar(.5)}};
  const push=(p,E,m)=>{const qx=(p.x-E.c.x)/E.r.x,qy=(p.y-E.c.y)/E.r.y,qz=(p.z-E.c.z)/E.r.z,l=Math.hypot(qx,qy,qz);if(l<m&&l>1e-6){const f=m/l;p.set(E.c.x+qx*f*E.r.x,E.c.y+qy*f*E.r.y,E.c.z+qz*f*E.r.z)}};
- function growCards(){const{sp,roots,pos,nor,si,sw}=cs,K=sp.K,P=S.P,N=S.na.array;
+ function growCards(){const{sp,roots,pos,nor,si,sw}=cs,K=sp.K,P=S.P,N=S.na.array,HS=cg.attributes.hs.array,secL=new Float32Array(8),secN=new Float32Array(8);
   const HE=bb(headV,P);HE.r.multiplyScalar(.96);const TE=sp.torso?bb(torsoV,P):null;if(TE)TE.r.multiplyScalar(1.02);
   const neckY=h.J.Neck?h.J.Neck.y:HE.c.y-15,p=V3(),d=V3(),n=V3(),t=V3(),out=V3(),g=new V(0,-1,0),pts=[],dirs=[];
   roots.forEach((R,i)=>{const[a,b,c]=R.t,w0=1-R.u-R.v;p.set(P[a*3]*w0+P[b*3]*R.u+P[c*3]*R.v,P[a*3+1]*w0+P[b*3+1]*R.u+P[c*3+1]*R.v,P[a*3+2]*w0+P[b*3+2]*R.u+P[c*3+2]*R.v);
    n.set(N[a*3]*w0+N[b*3]*R.u+N[c*3]*R.v,N[a*3+1]*w0+N[b*3+1]*R.u+N[c*3+1]*R.v,N[a*3+2]*w0+N[b*3+2]*R.u+N[c*3+2]*R.v).normalize();
-   const rx=p.x-HE.c.x,rz=p.z-HE.c.z,front=Math.max(0,rz/HE.r.z);
+   const rx=p.x-HE.c.x,rz=p.z-HE.c.z,front=Math.max(0,rz/HE.r.z),sec=Math.floor((Math.atan2(rx,rz)+Math.PI)/(Math.PI*2)*8)%8;
    if(sp.comb=='back')d.set(R.jx*.2,-.1,-1).addScaledVector(n,sp.vol);
    else{const side=(rx-1.6)>=0?1:-1,near=Math.min(1,Math.abs(rx-1.6)/2.2);d.set(side*(.35+.5*near)+R.jx*.25,-.2,-.25-front*.6+R.jz*.2).addScaledVector(n,sp.vol+(1-near)*.35)}
    d.normalize();p.addScaledVector(n,.1+R.lift*.45);const L=sp.L*R.len,step=L/K;pts.length=0;dirs.length=0;pts.push(p.clone());
@@ -907,11 +907,14 @@ function enhanceHuman(h,meshes){const D=h.D,S=h.S;
     if(qn<1.22){const dd=d.dot(out);if(dd>0)d.addScaledVector(out,-dd*sp.hug*(k>1?1:.5))}d.normalize();p.addScaledVector(d,step);push(p,HE,1.03+R.lift*.05);if(TE){push(p,TE,1.04+R.lift*.04);if(rz<0&&p.z>HE.c.z-2)p.z=HE.c.z-2}
     if(sp.curl){out.subVectors(p,HE.c).normalize();t.crossVectors(d,out).normalize();const ph=R.ph+k*1.25,amp=.55*Math.min(1,k/3);p.addScaledVector(t,Math.cos(ph)*amp*.35).addScaledVector(out,Math.sin(ph)*amp*.25)}
     pts.push(p.clone())}
+   secL[sec]+=pts[K].distanceTo(pts[0]);secN[sec]++;
    for(let k=0;k<=K;k++){const q=pts[k],dk=k<K?pts[k+1].clone().sub(q):q.clone().sub(pts[k-1]);out.subVectors(q,HE.c).normalize();t.crossVectors(dk,out);if(t.lengthSq()<1e-8)t.set(1,0,0);t.normalize();
     const s=k/K,wd=sp.w*(1-.55*s)*.5,o=(i*(K+1)+k)*2,s2=sp.torso?Math.min(.9,Math.max(0,(neckY-q.y)/14)):0;
     for(const e of[0,1]){const sg=e?1:-1,j=(o+e)*3;pos[j]=q.x+t.x*wd*sg;pos[j+1]=q.y+t.y*wd*sg;pos[j+2]=q.z+t.z*wd*sg;nor[j]=out.x;nor[j+1]=out.y;nor[j+2]=out.z;
-     const m=(o+e)*4;si[m]=hB;si[m+1]=s2B;sw[m]=1-s2;sw[m+1]=s2}}});
-  for(const a of['position','normal','skinIndex','skinWeight'])cg.attributes[a].needsUpdate=true}
+     const m=(o+e)*4;si[m]=hB;si[m+1]=s2B;sw[m]=1-s2;sw[m+1]=s2;HS[(o+e)*2]=sec;HS[(o+e)*2+1]=s}}});
+  h.hairLen=Array.from(secL,(l,k)=>secN[k]?l/secN[k]:10);
+  for(const a of['position','normal','skinIndex','skinWeight','hs'])cg.attributes[a].needsUpdate=true}
+ h.cardM=cardM;
  h.updateHair=()=>{const st_=HSTYLE.find(s=>s[0]==h.look.hair),cd=CARD[h.look.hair];cardMesh.visible=!!cd;if(cd){if(!cs||cs.style!=h.look.hair)makeCards(h.look.hair);growCards()}hairMesh.visible=st_[2]>0;if(!hairMesh.visible)return;const T=st_[2],NZ=st_[3],P=S.P,N=S.na.array,curl=h.look.hair=='curls';
   for(const i of hvs){const m=hm[i];const f=m*m*(3-2*m);let t=.03+T*f+(curl?Math.abs(Math.sin(hn[i]*9))*NZ:hn[i]*NZ)*f;
    hpos[i*3]=P[i*3]+N[i*3]*t;hpos[i*3+1]=P[i*3+1]+N[i*3+1]*t;hpos[i*3+2]=P[i*3+2]+N[i*3+2]*t}
@@ -1026,6 +1029,7 @@ function addClothing(h){const S=h.S,J=h.J,bl=S.m.skeleton.bones,R0=h.RS,uvA=S.g.
   const nb=Array.from({length:nv},()=>new Set());for(let t=0;t<c.T.length;t+=3){const[a,b,d]=[c.T[t],c.T[t+1],c.T[t+2]];nb[a].add(b).add(d);nb[b].add(a).add(d);nb[d].add(a).add(b)}
   const aS=new Int32Array(nv+1),aL=[];for(let k=0;k<nv;k++){aS[k]=aL.length;for(const j of nb[k])aL.push(j)}aS[nv]=aL.length;
   const mat=new THREE.MeshPhysicalMaterial({side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  if(h.onGarment)h.onGarment(mat,g,c);
   const mesh=new THREE.SkinnedMesh(g,mat);mesh.name='Wear-'+slot;mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;S.m.parent.add(mesh);mesh.bind(S.m.skeleton,S.m.bindMatrix);
   const P={slot,st,c,g,pos,aS,aL:Int32Array.from(aL),mesh,mat,base:new Float32Array(nv*3),nrm:new Float32Array(nv*3)};
   if(st=='skirt'||st=='maxi')P.cone=makeCone(P,st=='maxi'?.94:.5,mat);
@@ -1071,13 +1075,14 @@ function addClothing(h){const S=h.S,J=h.J,bl=S.m.skeleton.bones,R0=h.RS,uvA=S.g.
    const caps=[];for(const sd of['Left','Right']){const u=bw(sd+'UpLeg'),k=bw(sd+'Leg'),f=bw(sd+'Foot');caps.push([u,k,legR[sd+'UpLeg']*sc+mg],[k,f,legR[sd+'Leg']*sc+mg])}
    const hc=bw('Hips'),inside=()=>{for(const[a,b,r]of caps){_q.subVectors(b,a);const L2=_q.lengthSq();let t=(_p.x-a.x)*_q.x+(_p.y-a.y)*_q.y+(_p.z-a.z)*_q.z;t=Math.min(1,Math.max(0,t/L2));
      if(Math.hypot(_p.x-a.x-_q.x*t,_p.y-a.y-_q.y*t,_p.z-a.z-_q.z*t)<r)return true}return false};
-   for(let i=0;i<nv;i++){m.getVertexPosition(i,_p).applyMatrix4(m.matrixWorld);let dx=_p.x-hc.x,dz=_p.z-hc.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
+   for(let i=0;i<nv;i++){m.getVertexPosition(i,_p).applyMatrix4(m.matrixWorld);if(h.skirtLag){const s=Math.floor(i/(RING+1))/m.userData.rows;_p.addScaledVector(h.skirtLag,s*s)}let dx=_p.x-hc.x,dz=_p.z-hc.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
     for(let k=0;k<40&&inside();k++){_p.x+=dx*.008;_p.z+=dz*.008;_p.y+=.002}
     pa[i*3]=_p.x;pa[i*3+1]=_p.y;pa[i*3+2]=_p.z}
    wm.geometry.attributes.position.needsUpdate=true;wm.geometry.computeVertexNormals()}};
  h.wear={top:{style:'tank',fabric:'linen',col:0,fit:1},bottom:{style:'shorts',fabric:'linen',col:0,fit:1},feet:{style:'none',fabric:'leather',col:4,fit:1}};
  h.buildWear=slot=>build(slot);h.dressWear=slot=>dress(slot);
  h.drapeAll=()=>{for(const P of Object.values(parts))drape(P)};
+ h.rehookGarments=()=>{for(const P of Object.values(parts))h.onGarment&&h.onGarment(P.mat,P.g,P.c)};
  const f0=h.follow;h.follow=(fast)=>{f0(fast);if(!fast)h.drapeAll()};
  for(const s of['top','bottom','feet'])build(s);
  return h}
@@ -1102,6 +1107,75 @@ function buildWearUI(h){const tab=$('#tab-wear');const NAMES={top:'Top',bottom:'
  tab.addEventListener('input',e=>{const i=e.target;if(!i.id.startsWith('wfit-'))return;if(!snap)snap=cur();const sl=i.id.slice(5);h.wear[sl].fit=+i.value;h.drapeAll();i.closest('.sl').querySelector('output').textContent=h.wear[sl].fit<.85?'Close':h.wear[sl].fit<1.4?'Regular':'Loose'});
  tab.addEventListener('change',e=>{const i=e.target;if(!i.id.startsWith('wfit-')||!snap)return;logEntry({verb:'Fit:',where:i.id.slice(5),amt:i.closest('.sl').querySelector('output').textContent.toLowerCase()},snap);snap=null});
  h.redrawWear=draw}
+
+/* ---------------- physics: root motion, ground contact, soft tissue, hair and cloth sway ---------------- */
+function addPhysics(h){const D=h.D,S=h.S,n=S.n,Q=THREE.Quaternion;
+ h.phys={walk:true,follow:true,soft:1,sway:1};
+ /* ---- soft-tissue regions, found from MakeHuman's own shape targets ---- */
+ const NC=D.baseA.length/3,mag=ids=>{const m=new Float32Array(NC);for(const id of ids){if(id==null||id<0)continue;const t=D.targets[id];
+   for(let k=0;k<t.I.length;k++){const q=k*3,v=Math.hypot(t.Q[q],t.Q[q+1],t.Q[q+2])*t.s;if(v>m[t.I[k]])m[t.I[k]]=v}}
+  let mx=0;for(const v of m)if(v>mx)mx=v;for(let i=0;i<NC;i++)m[i]/=mx||1;return m};
+ const sl=id=>(D.sliders.find(s=>s.id==id)||{}).hi;
+ const masks=[[mag(D.macro.breast.filter(t=>t.c=='maxcup').map(t=>t.id)),0,1],[mag([sl('belly')]),2,2],[mag([sl('buttocks')]),3,4],[mag([sl('thighfat')]),5,6]];
+ const jig=new Float32Array(n*4),O=D.bodyO,R0=h.RS,sm=x=>{const t=Math.min(1,Math.max(0,(x-.15)/.55));return t*t*(3-2*t)};
+ for(let i=0;i<n;i++){const c=O[i],x=R0[i*3],cand=masks.map(([m,l,r])=>[sm(m[c]),x>=0?l:r]).sort((a,b)=>b[0]-a[0]);
+  jig[i*4]=cand[0][0];jig[i*4+1]=cand[1][0];jig[i*4+2]=cand[0][1];jig[i*4+3]=cand[1][1]}
+ S.g.setAttribute('jig',new THREE.BufferAttribute(jig,4));
+ const jigU=Array.from({length:7},()=>new V()),hairU=Array.from({length:8},()=>new V());
+ const hookJig=m=>{m.onBeforeCompile=sh=>{sh.uniforms.jigU={value:jigU};sh.vertexShader='attribute vec4 jig;\nuniform vec3 jigU[7];\n'+sh.vertexShader.replace('#include <skinning_vertex>',
+   'transformed+=jigU[int(jig.z+.5)]*jig.x+jigU[int(jig.w+.5)]*jig.y;\n#include <skinning_vertex>')};m.customProgramCacheKey=()=>'corpus-jig';m.needsUpdate=true};
+ hookJig(mat);
+ h.onGarment=(m,g,c)=>{const nv=c.A.length,a=new Float32Array(nv*4);for(let k=0;k<nv;k++){const s=c.F[k]<.5?c.A[k]:c.B[k];for(let q=0;q<4;q++)a[k*4+q]=jig[s*4+q]}g.setAttribute('jig',new THREE.BufferAttribute(a,4));hookJig(m)};
+ h.rehookGarments&&h.rehookGarments();
+ if(h.cardM){const m=h.cardM;m.onBeforeCompile=sh=>{sh.uniforms.hairU={value:hairU};sh.vertexShader='attribute vec2 hs;\nuniform vec3 hairU[8];\n'+sh.vertexShader.replace('#include <skinning_vertex>',
+   'transformed+=hairU[int(hs.x+.5)]*pow(hs.y,1.6);\n#include <skinning_vertex>')};m.customProgramCacheKey=()=>'corpus-hair';m.needsUpdate=true}
+ /* ---- springs: a mass on a damped spring trails each anchor bone; the lag becomes a vertex offset ---- */
+ const jq=Object.fromEntries(D.joints.map(j=>[j.n,j.Q]));
+ const spring=(bone,k,z)=>({bone,k,c:2*z*Math.sqrt(k),q:new V(),v:new V(),p:new V(),init:false,off:new V()});
+ const REG=[['Spine2',150,.18],['Spine2',135,.18],['Spine1',95,.22],['Hips',170,.25],['Hips',170,.25],['LeftUpLeg',230,.3],['RightUpLeg',230,.3]].map(([b,k,z])=>spring(b,k,z));
+ const HEADS=spring('Head',55,.28),SKIRT=spring('Hips',45,.3);h.skirtLag=new V();
+ const step=(s,dt)=>{const b=byName[s.bone];if(!b)return s.off.set(0,0,0);b.getWorldPosition(s.p);if(!s.init||dt>.2){s.q.copy(s.p);s.v.set(0,0,0);s.init=true}
+  const N=4,hh=dt/N;for(let i=0;i<N;i++){const ax=s.k*(s.p.x-s.q.x)-s.c*s.v.x,ay=s.k*(s.p.y-s.q.y)-s.c*s.v.y,az=s.k*(s.p.z-s.q.z)-s.c*s.v.z;s.v.x+=ax*hh;s.v.y+=ay*hh;s.v.z+=az*hh;s.q.addScaledVector(s.v,hh)}
+  s.off.subVectors(s.q,s.p);const L=s.off.length(),mx=.04;if(L>mx){s.off.multiplyScalar(mx/L);s.q.copy(s.p).add(s.off)}return s.off};
+ const toBind=(vw,boneName,out)=>{const b=byName[boneName],qw=b.getWorldQuaternion(new Q()).invert();return out.copy(vw).applyQuaternion(qw).applyQuaternion(jq[boneName]||new Q()).multiplyScalar(1/root.scale.x)};
+ const HSTIFF={short:[.12,.4],swept:[.25,.6],bob:[.55,1.2],long:[.72,1.6],curls:[.35,1]},down=new V(0,-1,0),tv2=new V(),tv3=new V();
+ h.physics=(dt)=>{if(dt<=0)return;const v=h.vals,ps=h.phys,fem=1-v.sex;
+  const gain=[fem*(.3+1.5*v.breast)*(1-.45*v.muscle),0,.25+2.2*Math.max(0,v.weight-.42),.45+1.3*Math.max(0,v.weight-.3),0,.35+v.weight,0];gain[1]=gain[0];gain[4]=gain[3];gain[6]=gain[5];
+  REG.forEach((s,r)=>{const o=step(s,dt);toBind(o,s.bone,jigU[r]).multiplyScalar(gain[r]*ps.soft*.45)});
+  const ho=step(HEADS,dt),st=HSTIFF[h.look&&h.look.hair];
+  if(st&&byName.Head){const qwInv=byName.Head.getWorldQuaternion(new Q()).invert(),db=tv2.copy(down).applyQuaternion(qwInv).applyQuaternion(jq.Head).sub(down);toBind(ho,'Head',tv3);
+   for(let s=0;s<8;s++){const L=(h.hairLen&&h.hairLen[s])||10;hairU[s].copy(db).multiplyScalar(L*st[0]).addScaledVector(tv3,st[1]).multiplyScalar(ps.sway);const m=hairU[s].length(),mx=L*.6;if(m>mx)hairU[s].multiplyScalar(mx/m)}}
+  else for(const u of hairU)u.set(0,0,0);
+  h.skirtLag.copy(step(SKIRT,dt)).multiplyScalar(2.2*ps.sway)};
+ /* ---- root motion: walks travel through space in a wide loop, feet stay on the floor ---- */
+ const M={act:null,prev:new V(),t:0,start:new V(),heading:0,ground:0},hips=byName.Hips;
+ const footRest={LeftFoot:0,RightFoot:0,LeftToeBase:0,RightToeBase:0};
+ const key=scene.children.find(o=>o.isDirectionalLight&&o.castShadow);if(key&&!key.target.parent)scene.add(key.target);const keyOff=key?key.position.clone():null;
+ h.resetMotion=()=>{root.position.set(0,0,0);root.rotation.y=0;M.heading=0;M.act=null;M.ground=0;if(key){key.position.copy(keyOff);key.target.position.set(0,0,0)}};
+ h.motion=(dt)=>{const act=(playing&&action)?action:null;
+  if(!act){if(curPose=='rest'&&(root.position.lengthSq()>0||root.rotation.y)){h.resetMotion();frameBody()}M.act=null;return}
+  const tr=act.getClip().tracks.find(t=>/Hips\.position$/.test(t.name));if(!tr)return;const vv=tr.values,nv=vv.length;
+  if(M.act!==act){M.act=act;M.prev.copy(hips.position);M.t=act.time;M.start.set(vv[0],0,vv[2]);return}
+  let dx=hips.position.x-M.prev.x,dz=hips.position.z-M.prev.z;
+  if(act.time<M.t){dx=(vv[nv-3]-M.prev.x)+(hips.position.x-vv[0]);dz=(vv[nv-1]-M.prev.z)+(hips.position.z-vv[2])}
+  M.prev.copy(hips.position);M.t=act.time;hips.position.x=M.start.x;hips.position.z=M.start.z;
+  if(h.phys.walk){const f=(h.J.Hips?h.J.Hips.y:D.ybHipsY)/D.ybHipsY*root.scale.x,c=Math.cos(M.heading),s=Math.sin(M.heading),wx=(dx*c+dz*s)*f,wz=(-dx*s+dz*c)*f;
+   const sp=Math.hypot(wx,wz)/dt;if(sp>.2)M.heading+=sp/2.4*dt;root.position.x+=wx;root.position.z+=wz;root.rotation.y=M.heading;
+   if(h.phys.follow){camera.position.x+=wx;camera.position.z+=wz;controls.target.x+=wx;controls.target.z+=wz}
+   if(key){key.position.set(root.position.x+keyOff.x,keyOff.y,root.position.z+keyOff.z);key.target.position.set(root.position.x,0,root.position.z)}}
+  // ground contact: the lowest point of either foot rests on the floor
+  root.updateMatrixWorld(true);let lo=1e9;for(const f in footRest){const b=byName[f];if(b&&h.J[f])lo=Math.min(lo,b.getWorldPosition(tv2).y-h.J[f].y*root.scale.x)}
+  if(lo<1e8){const want=root.position.y-lo;root.position.y=lo<0?want:root.position.y+(want-root.position.y)*Math.min(1,dt*5)}};
+}
+function buildPhysUI(h){const tab=$('#tab-body'),first=tab.querySelector('details');const P=h.phys;
+ first.insertAdjacentHTML('afterend',`<details open id="physSec"><summary>Motion and physics</summary>
+  <div class="chips"><button class="chip" id="ph-walk" aria-pressed="true">Walks travel</button><button class="chip" id="ph-follow" aria-pressed="true">Camera follows</button></div>
+  <label class="sl" for="ph-soft"><span>Soft tissue</span><output id="o-phsoft">Natural</output><input type="range" id="ph-soft" min="0" max="2" step="0.05" value="1"></label>
+  <label class="sl" for="ph-sway"><span>Hair and cloth sway</span><output id="o-phsway">Natural</output><input type="range" id="ph-sway" min="0" max="2" step="0.05" value="1"></label>
+  <p class="note">Walks, runs and dances move through space with steps scaled to leg length, and the feet stay on the floor. Breasts, belly, buttocks and thighs settle on springs whose looseness follows weight, size and muscle. Hair keeps hanging under gravity.</p></details>`);
+ const word=v=>v<.05?'Off':v<.7?'Firm':v<1.3?'Natural':'Loose';
+ const tg=(id,k)=>{const b=$('#'+id);b.onclick=()=>{P[k]=!P[k];b.setAttribute('aria-pressed',P[k]);if(k=='walk'&&!P.walk){h.resetMotion();frameBody()}}};tg('ph-walk','walk');tg('ph-follow','follow');
+ for(const k of['soft','sway'])$('#ph-'+k).oninput=e=>{P[k]=+e.target.value;$('#o-ph'+k).textContent=word(P[k])}}
 
 /* ---------------- loading ---------------- */
 const loader=new GLTFLoader();
@@ -1132,7 +1206,7 @@ function useGLTF(gltf){clear();
  if(isH){H=makeHuman(HD,SM[0],hEyes,null);H.sks=[...new Set(allMeshes.filter(m=>m.isSkinnedMesh).map(m=>m.skeleton))];
   H.hipsTracks=Object.values(clips).flatMap(c=>c.tracks.filter(t=>/Hips\.position$/.test(t.name)).map(t=>[t.values,t.values.slice()]));
   H.computeRender();SM[0].P.set(H.RS);syncGeo(SM[0]);enhanceHuman(H,allMeshes);H.computeRender();SM[0].P.set(H.RS);syncGeo(SM[0]);
-  H.follow();H.hips0=H.J.Hips?H.J.Hips.y:0;addClothing(H);H.buildUI();buildLookUI(H);buildWearUI(H);bone0=null}
+  H.follow();H.hips0=H.J.Hips?H.J.Hips.y:0;addClothing(H);addPhysics(H);H.buildUI();buildPhysUI(H);buildLookUI(H);buildWearUI(H);bone0=null}
  for(const t of['t-body','t-face','t-wear'])document.getElementById(t).hidden=!H;setTab(H?'body':'arch');
  curMat=H?'skin':hasTex&&!/human\.json/.test(srcName)?'original':'clay';buildMats();applyMat(curMat);
  buildPoses();buildViews();setTool('stretch');
@@ -1162,7 +1236,7 @@ const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 renderer.setAnimationLoop(()=>{const raw=clock.getDelta(),dt=Math.min(raw,.05);
  if(mixer&&(playing||(action&&action.isRunning()))){mixer.update(dt);dirty=true}
  if(H&&H.tick&&!stroke&&!pending)H.tick(dt);
- if(H&&H.tickWear){root.updateMatrixWorld(true);H.tickWear()}
+ if(H&&H.motion){H.motion(dt);root.updateMatrixWorld(true);H.physics(dt);H.tickWear()}
  if(tween){tween.t=Math.min(1,tween.t+Math.min(raw,.2)/.95);const k=ease(tween.t);camera.position.lerpVectors(tween.p0,tween.p1,k);controls.target.lerpVectors(tween.t0,tween.t1,k);if(tween.t>=1)tween=null}
  controls.update();
  if(composer)composer.render();else renderer.render(scene,camera)});

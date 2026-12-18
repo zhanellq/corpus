@@ -1,7 +1,7 @@
 // Build ybot.glb: the Mixamo animations used by CORPUS, merged into one GLB.
 // usage: put the Mixamo FBX downloads in ./fbx (Idle.fbx with skin, the rest without skin), then
 //   node tools/build-animations.mjs      -> writes ybot.glb (input for build-human.mjs)
-// Walk/run clips have their forward travel removed so the figure stays in place.
+// Forward travel is kept in the clips; the page extracts it at runtime as root motion.
 import fs from 'fs';
 import * as THREE from 'three';
 import {FBXLoader} from 'three/examples/jsm/loaders/FBXLoader.js';
@@ -26,6 +26,6 @@ base.traverse(o=>{if(o.isSkinnedMesh){const g=o.geometry;const before=g.attribut
 const MAP={Idle:'idle',Walking:'walk',Running:'run',Sad_Idle:'sad_pose',Sneak_Walk:'sneak_pose',Catwalk_Walk:'catwalk',Zombie_Walk:'zombie',Dancing:'dance',Looking_Around:'look',Batter_On_Deck:'batter'};
 const clips=[];
 for(const[f,n]of Object.entries(MAP)){const o=f=='Idle'?base:load(f);const c=o.animations.find(a=>a.tracks.length);c.name=n;
- for(const t of c.tracks)if(/Hips\.position$/.test(t.name)){const v=t.values,x0=v[0],z0=v[2];for(let i=0;i<v.length;i+=3){v[i]=x0;v[i+2]=z0}}
+ // forward travel is kept; the page extracts it at runtime (root motion)
  c.optimize();clips.push(c);console.log(n,c.duration.toFixed(2),c.tracks.length)}
 new GLTFExporter().parse(base,r=>{fs.writeFileSync('ybot.glb',Buffer.from(r));console.log('glb',fs.statSync('ybot.glb').size)},e=>console.error(e),{binary:true,animations:clips,onlyVisible:false});
