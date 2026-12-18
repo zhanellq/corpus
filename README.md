@@ -21,6 +21,7 @@ It is a single web page, built with [three.js](https://threejs.org). It needs no
 | **Look at / zoom** | Tap a finger, an eye or a foot to fly in close. Scroll or pinch to zoom anywhere, and drag the background to turn. |
 | **Pose** | Rest, Stand, Look around, Walk, Catwalk, Run, Sneak, Zombie, Sad, Dance, Batter. |
 | **Motion and physics** | Walks, runs and dances travel through space in a wide loop, with steps scaled to leg length and feet kept on the floor. Breasts, belly, buttocks and thighs move on springs whose looseness follows weight, breast size and muscle. Hair swings with inertia and keeps hanging under gravity when the head tilts. Skirts lag and flare. Switches and sliders are on the Body tab. |
+| **Joint shape** | Elbows, knees, shoulders and wrists keep their volume when they bend or twist, instead of pinching thin. A *Joint volume* slider (Body tab, Motion and physics) runs from classic skinning to full volume; the default is 0.8. |
 | **Material** | Skin, clay, plaster, wax, porcelain, bronze, chrome. |
 | **Archive** | A numbered log of every alteration, with undo and redo. |
 
@@ -51,6 +52,7 @@ Nothing is saved between visits: reloading the page resets the figure.
 | `shapes.json` | 211 shape targets (body, face, expressions), skeleton joint definitions, eye fitting data and region masks for skin, brows and hair. |
 | `eye_brown.png` | MakeHuman eye texture; iris colours are generated from it in the browser. |
 | `offline/CORPUS.html` | Self-contained offline build of everything above. |
+| `docs/joint-volume.png` | Before/after picture of the joint-shape fix. |
 | `tools/` | Scripts used to produce the data files (see below). |
 
 ---
@@ -64,6 +66,9 @@ Nothing is saved between visits: reloading the page resets the figure.
 - **Hair:** 3,600–4,400 strand cards per style grown from scalp points, combed along a part, under gravity, hugging the skull and kept outside the head and shoulders.
 - **Clothing:** garments are cut from the body by skeleton-based region masks with clean clipped hems, offset from the skin and smoothed to drape. Skirts are hanging rings re-collided against the legs every frame.
 - **Physics:** the hips' forward travel in each animation is separated out and applied to the whole figure (root motion), scaled by leg length, so feet stay planted instead of sliding. Each frame the lowest point of the feet is held on the floor. Soft tissue, hair and skirts use damped springs that trail their anchor bones; the lag is turned into vertex offsets in the shader, in rest-pose space, so it works in every pose. Hair also re-aligns with gravity when the head tilts.
+- **Joint shape:** standard (linear blend) skinning averages bone matrices, which shrinks joints as they bend and collapses wrists as they twist. Each frame every bone's motion is also turned into a dual quaternion, and each vertex blends those instead, which keeps volume. The two results are mixed by the Joint volume slider, because pure dual quaternions can bulge slightly at very sharp bends. The same blend runs in the shader for the body, clothing and hair, and on the CPU for picking, sculpting and measuring, so tools always hit what you see.
+
+  ![Before and after: a bent elbow and knee with classic skinning and with joint volume 0.8](docs/joint-volume.png)
 
 ### Rebuilding the data (optional)
 

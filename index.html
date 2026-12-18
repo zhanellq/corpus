@@ -242,7 +242,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeColors
 
 let composer=null;
 if(!COARSE){try{composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
- const ao=new GTAOPass(scene,camera,innerWidth,innerHeight);ao.updateGtaoMaterial({radius:.18,distanceExponent:1.4,thickness:1,scale:1.1});ao.blendIntensity=.9;
+ const ao=new GTAOPass(scene,camera,innerWidth,innerHeight);ao.updateGtaoMaterial({radius:.18,distanceExponent:1.4,thickness:1,scale:1.1});ao.blendIntensity=.9;if(ao.normalMaterial){ao.normalMaterial.onBeforeCompile=dqShader;ao.normalMaterial.needsUpdate=true}
  composer.addPass(ao);composer.addPass(new OutputPass())}catch(e){composer=null}}
 let vis={k:1};
 function insets(){const w=innerWidth,h=innerHeight,r=(sel)=>{const e=$(sel);if(!e||e.hidden||getComputedStyle(e).display=='none')return null;return e.getBoundingClientRect()};
@@ -345,11 +345,64 @@ function mirrorMap(S){
 
 /* ---------------- skinning helpers ---------------- */
 const tv=new V();
-function skinAll(force){if(!force&&!dirty)return;root.updateMatrixWorld(true);
+function skinAll(force){if(!force&&!dirty)return;root.updateMatrixWorld(true);if(H&&H.S)dqUpdate(H.S.m);
  for(const S of SM){const m=S.m,pw=S.pw;for(const c of S.canon){m.getVertexPosition(c,tv);tv.applyMatrix4(m.matrixWorld);pw[c*3]=tv.x;pw[c*3+1]=tv.y;pw[c*3+2]=tv.z}
   for(const i of S.dups){const c=S.can[i];pw[i*3]=pw[c*3];pw[i*3+1]=pw[c*3+1];pw[i*3+2]=pw[c*3+2]}
   S.proxy.geometry.attributes.position.needsUpdate=true}
  dirty=false;lastSkin=performance.now()}
+/* ---------------- joint shape: blended dual-quaternion skinning ----------------
+   Linear blend skinning averages bone matrices, which shrinks bends and twists (pinched elbows,
+   collapsing shoulders, "candy-wrapper" wrists). Dual quaternions blend the rigid motions instead and
+   keep volume. dqMix blends between the two: 0 is classic linear skinning, 1 is pure dual quaternions. */
+const DQ={R:Array.from({length:64},()=>new THREE.Vector4(0,0,0,1)),E:Array.from({length:64},()=>new THREE.Vector4()),mix:{value:0}};
+const _dqM=new M4(),_dqT=new V(),_dqQ=new THREE.Quaternion(),_dqS=new V();
+function dqUpdate(m){if(!m||!m.skeleton)return;const sk=m.skeleton;
+ for(let k=0;k<sk.bones.length&&k<64;k++){_dqM.multiplyMatrices(m.bindMatrixInverse,sk.bones[k].matrixWorld).multiply(sk.boneInverses[k]).multiply(m.bindMatrix);_dqM.decompose(_dqT,_dqQ,_dqS);
+  const q=_dqQ,t=_dqT;DQ.R[k].set(q.x,q.y,q.z,q.w);DQ.E[k].set(.5*(t.x*q.w+t.y*q.z-t.z*q.y),.5*(-t.x*q.z+t.y*q.w+t.z*q.x),.5*(t.x*q.y-t.y*q.x+t.z*q.w),-.5*(t.x*q.x+t.y*q.y+t.z*q.z))}}
+// blend the four bone dual quaternions of one vertex (antipodality fixed against the first), normalised
+function dqBlend(I,W,o,r,e){const r0=DQ.R[I[o]];r.set(0,0,0,0);e.set(0,0,0,0);
+ for(let k=0;k<4;k++){let w=W[o+k];if(!w)continue;const ri=DQ.R[I[o+k]],ei=DQ.E[I[o+k]];if(r0.dot(ri)<0)w=-w;r.addScaledVector(ri,w);e.addScaledVector(ei,w)}
+ const L=r.length()||1;r.multiplyScalar(1/L);e.multiplyScalar(1/L)}
+function dqPoint(r,e,p){const rx=r.x,ry=r.y,rz=r.z,rw=r.w,px=p.x,py=p.y,pz=p.z;
+ // p + 2 r×(r×p + w p) + 2 (w e − e.w r + r×e)
+ const cx=ry*pz-rz*py+rw*px,cy=rz*px-rx*pz+rw*py,cz=rx*py-ry*px+rw*pz;
+ p.x=px+2*(ry*cz-rz*cy)+2*(rw*e.x-e.w*rx+ry*e.z-rz*e.y);p.y=py+2*(rz*cx-rx*cz)+2*(rw*e.y-e.w*ry+rz*e.x-rx*e.z);p.z=pz+2*(rx*cy-ry*cx)+2*(rw*e.z-e.w*rz+rx*e.y-ry*e.x);return p}
+const _dr=new THREE.Vector4(),_de=new THREE.Vector4(),_dp=new V(),_dI=[0,0,0,0],_dW=[0,0,0,0];
+// CPU skinning (picking, sculpt, measurements) follows the same blend as the screen
+function dqCPU(m){if(m.__dq)return;m.__dq=true;const lbs=m.applyBoneTransform.bind(m);
+ m.applyBoneTransform=function(i,v){const mx=DQ.mix.value;if(!(mx>0))return lbs(i,v);_dp.copy(v);lbs(i,v);
+  const a=this.geometry.attributes;for(let k=0;k<4;k++){_dI[k]=a.skinIndex.getComponent(i,k);_dW[k]=a.skinWeight.getComponent(i,k)}
+  dqBlend(_dI,_dW,0,_dr,_de);return v.lerp(dqPoint(_dr,_de,_dp),mx)}}
+const _dR4=new M4();
+function dqLinear(S,i,M){const mx=DQ.mix.value;if(!(mx>0)||!S.m.isSkinnedMesh)return;const m=S.m;dqBlend(S.si,S.sw,i*4,_dr,_de);
+ _dqQ.set(_dr.x,_dr.y,_dr.z,_dr.w);_dR4.makeRotationFromQuaternion(_dqQ);_dqM.multiplyMatrices(m.matrixWorld,_dR4);
+ const a=M.elements,b=_dqM.elements;for(let z=0;z<16;z++)a[z]+=(b[z]-a[z])*mx}
+// bone dual quaternions map object space to object space (bind matrices already folded in)
+// shader side, for any material on a skinned mesh (guarded so it is harmless elsewhere)
+function dqShader(sh){Object.assign(sh.uniforms,{dqR:{value:DQ.R},dqE:{value:DQ.E},dqMix:DQ.mix});
+ const add=(c,ax)=>`ri=dqR[di.${ax}];sg=dot(r0,ri)<0.?-skinWeight.${ax}:skinWeight.${ax};dqB0+=ri*sg;dqBe+=dqE[di.${ax}]*sg;`;
+ sh.vertexShader='#ifdef USE_SKINNING\nuniform vec4 dqR[64];\nuniform vec4 dqE[64];\nuniform float dqMix;\n#endif\n'+sh.vertexShader
+  .replace('#include <skinbase_vertex>',`#include <skinbase_vertex>
+#ifdef USE_SKINNING
+ vec4 dqB0=vec4(0.,0.,0.,1.),dqBe=vec4(0.);
+ if(dqMix>0.){ivec4 di=ivec4(skinIndex+.5);vec4 r0=dqR[di.x],ri;float sg;dqB0=r0*skinWeight.x;dqBe=dqE[di.x]*skinWeight.x;
+  ${add(0,'y')}${add(0,'z')}${add(0,'w')}
+  float dl=max(length(dqB0),1e-6);dqB0/=dl;dqBe/=dl;}
+#endif`)
+  .replace('#include <skinnormal_vertex>',`#ifdef USE_SKINNING
+ vec3 dqN0=objectNormal;
+#endif
+#include <skinnormal_vertex>
+#ifdef USE_SKINNING
+ if(dqMix>0.){vec3 r=dqB0.xyz,n=dqN0;n+=2.*cross(r,cross(r,n)+dqB0.w*n);objectNormal=normalize(mix(objectNormal,n,dqMix));}
+#endif`)
+  .replace('#include <skinning_vertex>',`#ifdef USE_SKINNING
+ vec3 dqP0=transformed;
+#endif
+#include <skinning_vertex>
+#ifdef USE_SKINNING
+ if(dqMix>0.){vec3 r=dqB0.xyz,p=dqP0;p+=2.*cross(r,cross(r,p)+dqB0.w*p)+2.*(dqB0.w*dqBe.xyz-dqBe.w*r+cross(r,dqBe.xyz));transformed=mix(transformed,p,dqMix);}
+#endif`)}
 function boneMats(S){const sk=S.m.skeleton;return sk?sk.bones.map((b,k)=>new M4().multiplyMatrices(b.matrixWorld,sk.boneInverses[k])):null}
 const _S=new M4(),_M=new M4(),_m3=new THREE.Matrix3(),_n=new V();
 let SKS=[],restMap=new Map(),bone0=null;
@@ -383,7 +436,7 @@ function moveBones(s,D,ang){const B=s.bm;if(!B)return;const ctx=s.ctx,sk=SKS[0],
 function linear(S,i,BM){ // writes inverse 3x3 into S.minv and normal scale
  const m=S.m;
  if(m.isSkinnedMesh){const e=_S.elements;e.fill(0);for(let k=0;k<4;k++){const w=S.sw[i*4+k];if(!w)continue;const be=BM[S.si[i*4+k]].elements;for(let z=0;z<16;z++)e[z]+=w*be[z]}
-  _M.multiplyMatrices(m.matrixWorld,m.bindMatrixInverse).multiply(_S).multiply(m.bindMatrix)}
+  _M.multiplyMatrices(m.matrixWorld,m.bindMatrixInverse).multiply(_S).multiply(m.bindMatrix);dqLinear(S,i,_M)}
  else _M.copy(m.matrixWorld);
  _m3.setFromMatrix4(_M);
  _n.fromBufferAttribute(S.na,i).applyMatrix3(_m3);S.sc[i]=1/(_n.length()||1);
@@ -1110,7 +1163,9 @@ function buildWearUI(h){const tab=$('#tab-wear');const NAMES={top:'Top',bottom:'
 
 /* ---------------- physics: root motion, ground contact, soft tissue, hair and cloth sway ---------------- */
 function addPhysics(h){const D=h.D,S=h.S,n=S.n,Q=THREE.Quaternion;
- h.phys={walk:true,follow:true,soft:1,sway:1};
+ h.phys={walk:true,follow:true,soft:1,sway:1,joint:.8};DQ.mix.value=h.phys.joint;
+ for(const T of SM)if(T.m.isSkinnedMesh&&T.m.skeleton===S.m.skeleton)dqCPU(T.m);
+ S.m.onBeforeRender=()=>dqUpdate(S.m);
  /* ---- soft-tissue regions, found from MakeHuman's own shape targets ---- */
  const NC=D.baseA.length/3,mag=ids=>{const m=new Float32Array(NC);for(const id of ids){if(id==null||id<0)continue;const t=D.targets[id];
    for(let k=0;k<t.I.length;k++){const q=k*3,v=Math.hypot(t.Q[q],t.Q[q+1],t.Q[q+2])*t.s;if(v>m[t.I[k]])m[t.I[k]]=v}}
@@ -1123,12 +1178,12 @@ function addPhysics(h){const D=h.D,S=h.S,n=S.n,Q=THREE.Quaternion;
  S.g.setAttribute('jig',new THREE.BufferAttribute(jig,4));
  const jigU=Array.from({length:7},()=>new V()),hairU=Array.from({length:8},()=>new V());
  const hookJig=m=>{m.onBeforeCompile=sh=>{sh.uniforms.jigU={value:jigU};sh.vertexShader='attribute vec4 jig;\nuniform vec3 jigU[7];\n'+sh.vertexShader.replace('#include <skinning_vertex>',
-   'transformed+=jigU[int(jig.z+.5)]*jig.x+jigU[int(jig.w+.5)]*jig.y;\n#include <skinning_vertex>')};m.customProgramCacheKey=()=>'corpus-jig';m.needsUpdate=true};
+   'transformed+=jigU[int(jig.z+.5)]*jig.x+jigU[int(jig.w+.5)]*jig.y;\n#include <skinning_vertex>');dqShader(sh)};m.customProgramCacheKey=()=>'corpus-jig-dq';m.needsUpdate=true};
  hookJig(mat);
  h.onGarment=(m,g,c)=>{const nv=c.A.length,a=new Float32Array(nv*4);for(let k=0;k<nv;k++){const s=c.F[k]<.5?c.A[k]:c.B[k];for(let q=0;q<4;q++)a[k*4+q]=jig[s*4+q]}g.setAttribute('jig',new THREE.BufferAttribute(a,4));hookJig(m)};
  h.rehookGarments&&h.rehookGarments();
  if(h.cardM){const m=h.cardM;m.onBeforeCompile=sh=>{sh.uniforms.hairU={value:hairU};sh.vertexShader='attribute vec2 hs;\nuniform vec3 hairU[8];\n'+sh.vertexShader.replace('#include <skinning_vertex>',
-   'transformed+=hairU[int(hs.x+.5)]*pow(hs.y,1.6);\n#include <skinning_vertex>')};m.customProgramCacheKey=()=>'corpus-hair';m.needsUpdate=true}
+   'transformed+=hairU[int(hs.x+.5)]*pow(hs.y,1.6);\n#include <skinning_vertex>');dqShader(sh)};m.customProgramCacheKey=()=>'corpus-hair-dq';m.needsUpdate=true}
  /* ---- springs: a mass on a damped spring trails each anchor bone; the lag becomes a vertex offset ---- */
  const jq=Object.fromEntries(D.joints.map(j=>[j.n,j.Q]));
  const spring=(bone,k,z)=>({bone,k,c:2*z*Math.sqrt(k),q:new V(),v:new V(),p:new V(),init:false,off:new V()});
@@ -1172,14 +1227,16 @@ function buildPhysUI(h){const tab=$('#tab-body'),first=tab.querySelector('detail
   <div class="chips"><button class="chip" id="ph-walk" aria-pressed="true">Walks travel</button><button class="chip" id="ph-follow" aria-pressed="true">Camera follows</button></div>
   <label class="sl" for="ph-soft"><span>Soft tissue</span><output id="o-phsoft">Natural</output><input type="range" id="ph-soft" min="0" max="2" step="0.05" value="1"></label>
   <label class="sl" for="ph-sway"><span>Hair and cloth sway</span><output id="o-phsway">Natural</output><input type="range" id="ph-sway" min="0" max="2" step="0.05" value="1"></label>
+  <label class="sl" for="ph-joint"><span>Joint volume</span><output id="o-phjoint">Preserved</output><input type="range" id="ph-joint" min="0" max="1" step="0.05" value="0.8"></label>
   <p class="note">Walks, runs and dances move through space with steps scaled to leg length, and the feet stay on the floor. Breasts, belly, buttocks and thighs settle on springs whose looseness follows weight, size and muscle. Hair keeps hanging under gravity.</p></details>`);
  const word=v=>v<.05?'Off':v<.7?'Firm':v<1.3?'Natural':'Loose';
  const tg=(id,k)=>{const b=$('#'+id);b.onclick=()=>{P[k]=!P[k];b.setAttribute('aria-pressed',P[k]);if(k=='walk'&&!P.walk){h.resetMotion();frameBody()}}};tg('ph-walk','walk');tg('ph-follow','follow');
- for(const k of['soft','sway'])$('#ph-'+k).oninput=e=>{P[k]=+e.target.value;$('#o-ph'+k).textContent=word(P[k])}}
+ for(const k of['soft','sway'])$('#ph-'+k).oninput=e=>{P[k]=+e.target.value;$('#o-ph'+k).textContent=word(P[k])}
+ $('#ph-joint').oninput=e=>{P.joint=DQ.mix.value=+e.target.value;$('#o-phjoint').textContent=P.joint<.05?'Classic':P.joint<.5?'Partly kept':P.joint<.95?'Preserved':'Full volume';dirty=true}}
 
 /* ---------------- loading ---------------- */
 const loader=new GLTFLoader();
-function clear(){if(!root)return;scene.remove(root);for(const o of scene.children.filter(o=>o.name=='Skirt'))scene.remove(o);root.traverse(o=>{if(o.geometry)o.geometry.dispose()});for(const S of SM)S.proxy.geometry.dispose();SM=[];SKS=[];restMap=new Map();bone0=null;bones=[];byName={};restPose=[];mixer=null;clips={};action=null;playing=false;eyesAdded=false;origMats.clear();hasTex=false;H=null;
+function clear(){if(!root)return;DQ.mix.value=0;scene.remove(root);for(const o of scene.children.filter(o=>o.name=='Skirt'))scene.remove(o);root.traverse(o=>{if(o.geometry)o.geometry.dispose()});for(const S of SM)S.proxy.geometry.dispose();SM=[];SKS=[];restMap=new Map();bone0=null;bones=[];byName={};restPose=[];mixer=null;clips={};action=null;playing=false;eyesAdded=false;origMats.clear();hasTex=false;H=null;
  undoS.length=redoS.length=log.length=0;renderLog();hist()}
 function useGLTF(gltf){clear();
  const sc=gltf.scene;root=new THREE.Group();root.add(sc);scene.add(root);
@@ -1229,7 +1286,7 @@ $('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;srcName=f.n
  try{const buf=await f.arrayBuffer();loader.parse(buf,'',g=>{useGLTF(g);$('#hint').hidden=true},fail)}catch(err){fail(err)}};
 $('#go').onclick=()=>{$('#hint').hidden=true;cv.focus({preventScroll:true})};
 
-window.__dbg={camera,get byName(){return byName},get SM(){return SM},get root(){return root},get H(){return H}};
+window.__dbg={camera,controls,DQ,get byName(){return byName},get SM(){return SM},get root(){return root},get H(){return H}};
 /* ---------------- loop ---------------- */
 const clock=new THREE.Clock();
 const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
