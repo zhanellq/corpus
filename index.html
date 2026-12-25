@@ -181,7 +181,7 @@ input[type=range]{width:110px;accent-color:var(--bur);height:30px;margin:0}
     <li><b>Shape</b><span>72 measured sliders for body and face: nose bridge, jaw, eye spacing, limb lengths, in real centimetres.</span></li>
     <li><b>Face</b><span>Expressions, blinking, eye colour, brows, lashes and strand hair.</span></li>
     <li><b>Wear</b><span>Garments cut from the body in jersey, denim, wool, linen, silk or leather.</span></li>
-    <li><b>Sculpt</b><span>Drag the body like clay. Pull a hand down and the whole arm lengthens.</span></li>
+    <li><b>Sculpt</b><span>Reshape the body within human limits. Stretch an arm and its bones lengthen; the hand keeps its shape.</span></li>
     <li><b>Push</b><span>Shove the body or drag it by a hand. It has real weight: it steps, or falls.</span></li>
     <li><b>Tap</b><span>Tap a finger, an eye or a foot to fly in close.</span></li>
     <li><b>Turn and zoom</b><span>Drag the background to turn. Scroll or pinch to zoom anywhere.</span></li>
@@ -295,7 +295,7 @@ function anat(b){if(!b)return'Surface';const n=nm(b),side=(n.match(/^(Left|Right
  const t=T[base];if(!t)return n;return side?`${side} ${t}`:t}
 
 /* ---------------- state ---------------- */
-const st={tool:'stretch',size:.10,sym:true,reach:'limb'};
+const st={tool:'push',size:.10,sym:true,reach:'limb'};
 let H=null,HD=null,root=null,SM=[],bones=[],byName={},restPose=[],mixer=null,clips={},action=null,playing=false,dirty=true,lastSkin=0,origMats=new Map(),hasTex=false;
 const undoS=[],redoS=[],log=[];
 const accent=new THREE.Color('#2340ff'),AC=[accent.r,accent.g,accent.b];
@@ -466,9 +466,11 @@ function hitBone(h){const S=h.object.userData.S;if(!S.dom)return null;const f=h.
  for(const i of[f.a,f.b,f.c]){const d=(pw[i*3]-h.point.x)**2+(pw[i*3+1]-h.point.y)**2+(pw[i*3+2]-h.point.z)**2;if(d<bd){bd=d;best=i}}
  return S.m.skeleton.bones[S.dom[best]]}
 const fall=x=>x>=1?0:(1-x*x)**2;
+const isHuman=()=>!!H; // context() has a local point called H
 function context(h,tool){ // what a stroke at h would affect
  const H=h.point.clone(),N=h.face.normal.clone(),hb=hitBone(h);
  const ctx={tool,H,N,hb,label:anat(hb),R:st.size};
+ if(isHuman()&&hb&&(tool=='stretch'||tool=='twist')){planBones(ctx);return ctx}
  if(tool=='stretch'||tool=='twist'){const anc=hb&&anchorFor(hb),rel=anc&&relations(hb,anc);
   if(rel){ctx.rel=rel;ctx.A=anc.getWorldPosition(new V());
    if(anc===hb){const c=new V();let k=0;for(const S of SM){if(!S.dom)continue;const bi=S.m.skeleton.bones.indexOf(hb);for(const i of S.canon)if(S.dom[i]===bi){c.x+=S.pw[i*3];c.y+=S.pw[i*3+1];c.z+=S.pw[i*3+2];k++}}if(k){c.divideScalar(k);ctx.A=c.multiplyScalar(2).sub(H)}}
@@ -482,8 +484,11 @@ const pv=new V();
 function weigh(ctx){let tot=0;
  for(const S of SM){const w=S.w,pw=S.pw,act=S.act=[];w.fill(0);
   const bl=S.m.skeleton?S.m.skeleton.bones:null;
+  const near=H&&bl&&ctx.hb&&S.dom&&!ctx.bones?bl.map(b=>touches(bodyPart(b),bodyPart(ctx.hb))):null;
   for(const c of S.canon){let v=0;pv.set(pw[c*3],pw[c*3+1],pw[c*3+2]);
-   if(ctx.rel&&bl){for(let k=0;k<4;k++){const s=S.sw[c*4+k];if(!s)continue;const r=ctx.rel.get(bl[S.si[c*4+k]]);if(!r)continue;v+=s*(r.t=='p'?tOf(ctx,pv):r.t=='d'?1:r.val)}}
+   if(ctx.moves&&bl){for(let k=0;k<4;k++)if(ctx.moves.has(bl[S.si[c*4+k]]))v+=S.sw[c*4+k]}
+   else if(near&&!near[S.dom[c]])v=0;
+   else if(ctx.rel&&bl){for(let k=0;k<4;k++){const s=S.sw[c*4+k];if(!s)continue;const r=ctx.rel.get(bl[S.si[c*4+k]]);if(!r)continue;v+=s*(r.t=='p'?tOf(ctx,pv):r.t=='d'?1:r.val)}}
    else if(ctx.free){const d=pv.distanceTo(ctx.H);if(d<ctx.R)v=tOf(ctx,pv)*fall(d/ctx.R)}
    else{const d=pv.distanceTo(ctx.H);if(d<ctx.R)v=fall(d/ctx.R)}
    if(v>1e-4){w[c]=v;act.push(c)}}
@@ -493,6 +498,52 @@ function paintColors(on){for(const S of SM){const a=S.col.array,b=S.base;
  if(!on){a.set(b)}else{a.set(b);for(const c of S.act){const t=Math.min(1,S.w[c])*.62;for(let k=0;k<3;k++)a[c*3+k]=b[c*3+k]*(1-t)+AC[k]*t}
   for(const i of S.dups){const c=S.can[i];a[i*3]=a[c*3];a[i*3+1]=a[c*3+1];a[i*3+2]=a[c*3+2]}}
  S.col.needsUpdate=true}}
+
+/* ---------------- anatomical stretch and twist ----------------
+   A drag never shears flesh. Stretch lengthens or shortens the long bones between the root of the limb and the
+   point you hold, along their own axes; Twist turns them about those axes. Everything beyond moves rigidly, so
+   heads, hands and feet keep their shape. LEN and TURN keep each bone within a wide human range. */
+const LEN=[.8,1.25],TURN=20*Math.PI/180;
+const NEXT={Spine:'Spine1',Spine1:'Spine2',Spine2:'Neck',Neck:'Head',Shoulder:'Arm',Arm:'ForeArm',ForeArm:'Hand',UpLeg:'Leg',Leg:'Foot'};
+function boneChain(hb){let n=nm(hb),m;const side=(n.match(/^(Left|Right)/)||[''])[0];
+ if(m=n.match(/^(.*Hand(?:Thumb|Index|Middle|Ring|Pinky))(\d)/)){const k=Math.min(3,+m[2]);return st.reach=='joint'?[m[1]+k]:[1,2,3].slice(0,k).map(i=>m[1]+i)}
+ const q=n.slice(side.length),L=a=>a.map(x=>side+x),one=st.reach=='joint';
+ if(/^(Head|Eye|Neck)/.test(q))return['Neck'];
+ if(/^Shoulder/.test(q))return L(['Shoulder']);
+ if(/^(Arm|ForeArm|Hand)/.test(q))return q=='Arm'?L(['Arm']):one?L(['ForeArm']):L(['Arm','ForeArm']);
+ if(/^(UpLeg|Leg|Foot|Toe)/.test(q))return q=='UpLeg'?L(['UpLeg']):one?L(['Leg']):L(['UpLeg','Leg']);
+ const a=['Spine','Spine1','Spine2'],i=Math.max(0,a.indexOf(q));return one?[a[i]]:a.slice(0,Math.max(2,i+1))}
+function boneSeg(n){const J=H.J,side=(n.match(/^(Left|Right)/)||[''])[0],m=n.match(/^(.*)(\d)$/),e=/Hand\w+\d$/.test(n)?(m[2]<3?J[m[1]+(+m[2]+1)]:null):J[side+NEXT[n.slice(side.length)]]||J[NEXT[n]];
+ if(e){const a=e.clone().sub(J[n]),l=a.length();return{a:a.divideScalar(l||1),l}}
+ const o=J[m[1]+2],a=J[n].clone().sub(o),l=a.length();return{a:a.divideScalar(l||1),l:l*.8}} // last finger bone: carries on from the one before
+function boneLen0(n){ // length before any sculpting, from the slider shape alone
+ const at=k=>{const j=H.D.joints.find(j=>j.n==k);if(!j)return null;const o=new V(),sh=H.shape;for(const v of j.v){o.x+=sh[v*3];o.y+=sh[v*3+1];o.z+=sh[v*3+2]}return o.divideScalar(j.v.length)};
+ const side=(n.match(/^(Left|Right)/)||[''])[0],m=n.match(/^(.*Hand\w*\D)(\d)$/),a=at(n),b=m?(m[2]<3?at(m[1]+(+m[2]+1)):null):at(side+NEXT[n.slice(side.length)])||at(NEXT[n]);if(b)return a.distanceTo(b);return a.distanceTo(at(m[1]+2))*.8}
+function planBones(ctx){const chain=boneChain(ctx.hb),sc=root.scale.x,A=byName[chain[0]].getWorldPosition(new V()),segs=chain.map(n=>({n,...boneSeg(n),l0:boneLen0(n),tw:(H.tw&&H.tw[n])||0}));
+ const u=ctx.H.clone().sub(A);if(u.length()<.03)u.set(0,1,0);ctx.bones={segs,len:segs.reduce((t,g)=>t+g.l,0),sc,u:u.normalize(),J:Object.fromEntries(Object.entries(H.J).map(([k,v])=>[k,v.clone()])),tw:{...H.tw}};
+ const on=new Set();byName[chain[0]].traverse(o=>on.add(o));ctx.moves=on}
+function bendBones(s,D,ang){const S=H.S,c=s.ctx,B=c.bones,J=B.J,twist=c.tool=='twist',ch=new Map();let amt=0;
+ const f=1+D.dot(B.u)/(B.len*B.sc);H.tw={...B.tw};
+ for(const g of B.segs){const r=g.l/g.l0,lo=Math.min(1,LEN[0]/r),hi=Math.max(1,LEN[1]/r),e={a:g.a,l:g.l,f:1,t:0};
+  if(twist){const c=/^Spine/.test(g.n)?TURN*.4:TURN;e.t=Math.max(Math.min(0,-c-g.tw),Math.min(Math.max(0,c-g.tw),ang*g.l/B.len));H.tw[g.n]=g.tw+e.t;amt+=e.t*180/Math.PI}else{e.f=Math.min(hi,Math.max(lo,f));amt+=(e.f-1)*g.l*B.sc*100}
+  ch.set(g.n,e);const o=st.sym&&swapSide(g.n);if(o){const q=boneSeg0(o,J);ch.set(o,{a:q.a,l:q.l,f:e.f,t:-e.t});if(twist)H.tw[o]=(B.tw[o]||0)-e.t}}
+ s.amt=amt;
+ const T=new Map(),X=new V(),Y=new V(),qq=new THREE.Quaternion();
+ const map=(t,p,out)=>{out.copy(p).sub(t.j);if(t.e){const k=Math.min(t.e.l,Math.max(0,out.dot(t.e.a)));out.addScaledVector(t.e.a,(t.e.f-1)*k);if(t.e.t)out.applyQuaternion(qq.setFromAxisAngle(t.e.a,t.e.t*k/t.e.l))}return out.applyQuaternion(t.r).add(t.o)};
+ const tf=b=>{if(T.has(b))return T.get(b);const n=nm(b),up=b.parent&&b.parent.isBone?tf(b.parent):null,j=J[n];let t;
+  if(!j)t=up||{j:new V(),o:new V(),r:new THREE.Quaternion(),e:null};
+  else if(!up)t={j,o:j.clone(),r:new THREE.Quaternion(),e:ch.get(n)};
+  else{const r=up.r.clone();if(up.e&&up.e.t){const k=Math.min(up.e.l,Math.max(0,Y.copy(j).sub(up.j).dot(up.e.a)));r.multiply(new THREE.Quaternion().setFromAxisAngle(up.e.a,up.e.t*k/up.e.l))}t={j,o:map(up,j,new V()),r,e:ch.get(n)}}
+  T.set(b,t);return t};
+ const tr=S.m.skeleton.bones.map(tf),P=S.P,P0=S.B0,p=new V();let y0=1e9,y1=1e9;
+ for(const i of S.canon){const o=i*3;p.set(P0[o],P0[o+1],P0[o+2]);let x=0,y=0,z=0,w=0;for(let k=0;k<4;k++){const q=S.sw[i*4+k];if(!q)continue;map(tr[S.si[i*4+k]],p,X);x+=q*X.x;y+=q*X.y;z+=q*X.z;w+=q}
+  P[o]=x/w;P[o+1]=y/w;P[o+2]=z/w;if(p.y<y0)y0=p.y;if(P[o+1]<y1)y1=P[o+1]}
+ for(const i of S.canon)P[i*3+1]+=y0-y1; // the soles stay on the floor, so longer legs raise the body
+ syncGeo(S)}
+function boneSeg0(n,J){const keep=H.J;H.J=J;const r=boneSeg(n);H.J=keep;return r}
+/* a brush on one part of the body leaves a neighbour that merely happens to be close alone */
+function bodyPart(b){const n=nm(b),d=n[0]=='L'?1:2;return/ForeArm|Hand/.test(n)?10+d:/(Leg|Foot|Toe)/.test(n)&&!/UpLeg/.test(n)?20+d:/Arm$/.test(n)?30+d:/UpLeg/.test(n)?40+d:0}
+function touches(a,b){if(a==b||a+20==b||b+20==a)return true;return(a==0||b==0)&&(a+b==0||a+b>30)}
 
 /* ---------------- geometry updates ---------------- */
 function syncGeo(S){const P=S.P;for(const i of S.dups){const c=S.can[i];P[i*3]=P[c*3];P[i*3+1]=P[c*3+1];P[i*3+2]=P[c*3+2]}
@@ -517,6 +568,7 @@ function beginStroke(h,x,y,id){
  const s={ctx,x0:x,y0:y,id,snap,moved:false,amt:0,paint:st.tool=='smooth'||st.tool=='restore'};
  if(!s.paint){weigh(ctx);
   for(const S of SM){const BM=boneMats(S);S.B0=S.P.slice();S.nb=S.na.array.slice();S.pm.fill(-1);S.partners=[];
+   if(ctx.bones)continue;
    for(const c of S.act)linear(S,c,BM);
    if(st.sym)for(const j of S.canon){const c=S.mirror[j];if(c>=0&&c!==j&&S.w[j]<1e-4&&S.w[c]>1e-4){S.pm[j]=c;S.partners.push(j)}}}
   paintColors(true)}
@@ -529,7 +581,9 @@ function moveStroke(e){const s=stroke,ctx=s.ctx;s.moved=true;
  if(s.paint){const h=pick(e.clientX,e.clientY);if(!h)return;paint(h);s.amt++;return}
  ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
  const Q=ray.ray.intersectPlane(s.plane,new V());if(!Q)return;const D=Q.sub(ctx.H);
- const dx=e.clientX-s.x0,dy=e.clientY-s.y0,ang=dx*.012,inf=-dy*.0011*s.dist;
+ const dx=e.clientX-s.x0,dy=e.clientY-s.y0,ang=dx*.012;let inf=-dy*.0011*s.dist;
+ if(ctx.bones){bendBones(s,D,ang);H.follow();return}
+ if(H){D.clampLength(0,ctx.R*.35);inf=Math.max(-ctx.R*.2,Math.min(ctx.R*.3,inf))} // skin only gives so far before it would tear
  if(ctx.tool=='twist')ax.copy(ctx.u).normalize();
  s.amt=ctx.tool=='twist'?ang*180/Math.PI:ctx.tool=='inflate'?inf*100:D.length()*100;
  for(const S of SM){const P=S.P,B=S.B0,N=S.nb,mi=S.minv;
@@ -541,10 +595,10 @@ function moveStroke(e){const s=stroke,ctx=s.ctx;s.moved=true;
   if(S.partners.length){const n=S.pn;for(const j of S.partners){const c=S.pm[j];tmp.set(P[c*3]-B[c*3],P[c*3+1]-B[c*3+1],P[c*3+2]-B[c*3+2]);tmp.addScaledVector(n,-2*tmp.dot(n));P[j*3]=B[j*3]+tmp.x;P[j*3+1]=B[j*3+1]+tmp.y;P[j*3+2]=B[j*3+2]+tmp.z}}
   syncGeo(S)}
  if(H)H.follow();else moveBones(s,D,ang)}
-function paint(h){const H=h.point,R=st.size,R2=R*R,res=st.tool=='restore';
+function paint(h){const at=h.point,R=st.size,R2=R*R,res=st.tool=='restore';
  for(const S of SM){const P=S.P,pw=S.pw,O=H&&S===H.S?H.RS:S.orig,aS=S.aS,aL=S.aL;let any=false;
   const touched=[];
-  for(const c of S.canon){const d2=(pw[c*3]-H.x)**2+(pw[c*3+1]-H.y)**2+(pw[c*3+2]-H.z)**2;if(d2>=R2)continue;const w=fall(Math.sqrt(d2)/R)*(res?.35:.5);touched.push([c,w]);if(st.sym){const j=S.mirror[c];if(j>=0&&j!==c)touched.push([j,w])}}
+  for(const c of S.canon){const d2=(pw[c*3]-at.x)**2+(pw[c*3+1]-at.y)**2+(pw[c*3+2]-at.z)**2;if(d2>=R2)continue;const w=fall(Math.sqrt(d2)/R)*(res?.35:.5);touched.push([c,w]);if(st.sym){const j=S.mirror[c];if(j>=0&&j!==c)touched.push([j,w])}}
   for(const[c,w]of touched){let tx,ty,tz;
    if(res){tx=O[c*3];ty=O[c*3+1];tz=O[c*3+2]}else{const a=aS[c],b=aS[c+1];if(b<=a)continue;tx=ty=tz=0;for(let k=a;k<b;k++){const j=aL[k];tx+=P[j*3];ty+=P[j*3+1];tz+=P[j*3+2]}const n=b-a;tx/=n;ty/=n;tz/=n}
    P[c*3]+=(tx-P[c*3])*w;P[c*3+1]+=(ty-P[c*3+1])*w;P[c*3+2]+=(tz-P[c*3+2])*w;any=true}
@@ -556,20 +610,20 @@ function endStroke(){const s=stroke;stroke=null;paintColors(false);
  if(t=='twist')amt=(s.amt>=0?'+':'')+Math.round(s.amt)+'°';
  else if(t=='inflate')amt=(s.amt>=0?'+':'')+s.amt.toFixed(1)+' cm';
  else if(t=='smooth'||t=='restore')amt='brushed';
- else amt='+'+Math.round(s.amt)+' cm';
- const verb=t=='inflate'&&s.amt<0?'Deflated':VERB[t];
+ else amt=(s.amt<0?'':'+')+s.amt.toFixed(Math.abs(s.amt)<10?1:0)+' cm';
+ const verb=t=='inflate'&&s.amt<0?'Deflated':t=='stretch'&&s.amt<0?'Shortened':VERB[t];
  const entry={verb,where:s.ctx.label,amt,sym:st.sym,H:s.ctx.H.clone()};
  undoS.push({snap:s.snap,entry});if(undoS.length>40)undoS.shift();redoS.length=0;log.unshift(entry);
  dirty=true;skinAll();readouts();renderLog();hist()}
 
 /* ---------------- history ---------------- */
-function restore(snap){if(H&&snap.E)H.ex={...snap.E};if(H&&snap.L){const o=H.look;H.look={...snap.L};if(o.eyeC!==H.look.eyeC)H.setEyeColour(H.look.eyeC);if(o.hair!==H.look.hair||o.hairC!==H.look.hairC||o.brow!==H.look.brow)H.setHair()}if(H&&snap.W&&H.wear){for(const sl of['top','bottom','feet']){const o=H.wear[sl],n=snap.W[sl];H.wear[sl]={...n};if(o.style!==n.style)H.buildWear(sl);else if(o.fabric!==n.fabric||o.col!==n.col)H.dressWear(sl)}H.redrawWear&&H.redrawWear()}if(H&&snap.V)H.setVals(snap.V,false);SM.forEach((S,i)=>{S.P.set(snap.P[i]);syncGeo(S)});if(H){H.follow();H.ui();H.syncLook&&H.syncLook()}else boneRestore(snap.B);root.updateMatrixWorld(true);skinAll(true);readouts()}
-function cur(){if(H&&H.blink){H.blink=0;H.blinkP=-1;H.blinkT=3;H.applyExpr()}return{P:SM.map(S=>S.P.slice()),B:H?null:boneSnap(),V:H?{...H.vals}:null,E:H&&H.ex?{...H.ex}:null,L:H&&H.look?{...H.look}:null,W:H&&H.wear?JSON.parse(JSON.stringify(H.wear)):null}}
+function restore(snap){if(H)H.tw={...snap.T};if(H&&snap.E)H.ex={...snap.E};if(H&&snap.L){const o=H.look;H.look={...snap.L};if(o.eyeC!==H.look.eyeC)H.setEyeColour(H.look.eyeC);if(o.hair!==H.look.hair||o.hairC!==H.look.hairC||o.brow!==H.look.brow)H.setHair()}if(H&&snap.W&&H.wear){for(const sl of['top','bottom','feet']){const o=H.wear[sl],n=snap.W[sl];H.wear[sl]={...n};if(o.style!==n.style)H.buildWear(sl);else if(o.fabric!==n.fabric||o.col!==n.col)H.dressWear(sl)}H.redrawWear&&H.redrawWear()}if(H&&snap.V)H.setVals(snap.V,false);SM.forEach((S,i)=>{S.P.set(snap.P[i]);syncGeo(S)});if(H){H.follow();H.ui();H.syncLook&&H.syncLook()}else boneRestore(snap.B);root.updateMatrixWorld(true);skinAll(true);readouts()}
+function cur(){if(H&&H.blink){H.blink=0;H.blinkP=-1;H.blinkT=3;H.applyExpr()}return{T:H?{...H.tw}:null,P:SM.map(S=>S.P.slice()),B:H?null:boneSnap(),V:H?{...H.vals}:null,E:H&&H.ex?{...H.ex}:null,L:H&&H.look?{...H.look}:null,W:H&&H.wear?JSON.parse(JSON.stringify(H.wear)):null}}
 function hist(){$('#undo').disabled=!undoS.length;$('#redo').disabled=!redoS.length;$('#alt').textContent=log.length;$('#t-arch').textContent=log.length?`Archive (${log.length})`:'Archive'}
 $('#undo').onclick=()=>{const u=undoS.pop();if(!u)return;redoS.push({snap:cur(),entry:u.entry});restore(u.snap);log.splice(log.indexOf(u.entry),1);renderLog();hist()};
 $('#redo').onclick=()=>{const r=redoS.pop();if(!r)return;undoS.push({snap:cur(),entry:r.entry});restore(r.snap);log.unshift(r.entry);renderLog();hist()};
 $('#reset').onclick=()=>{if(!log.length)return;undoS.push({snap:cur(),entry:{verb:'Reset',where:'Whole body',amt:''}});
- if(H){H.setVals({...H.D.defaults},false);const S=H.S;H.computeRender();S.P.set(H.RS);syncGeo(S);H.follow();H.ui();root.updateMatrixWorld(true);skinAll(true);readouts()}else restore({P:SM.map(S=>S.orig),B:bone0});
+ if(H){H.tw={};H.setVals({...H.D.defaults},false);const S=H.S;H.computeRender();S.P.set(H.RS);syncGeo(S);H.follow();H.ui();root.updateMatrixWorld(true);skinAll(true);readouts()}else restore({P:SM.map(S=>S.orig),B:bone0});
  log.length=0;redoS.length=0;renderLog();hist()};
 function logEntry(entry,snap){undoS.push({snap,entry});if(undoS.length>60)undoS.shift();redoS.length=0;log.unshift(entry);renderLog();hist()}
 function renderLog(){$('#logEmpty').hidden=log.length>0;
@@ -607,7 +661,7 @@ function focusHit(h){const b=hitBone(h);if(!b){flyTo(h.point,.12);return}
 
 /* ---------------- pointer handling ---------------- */
 const tag=$('#tag');
-const VERBHINT={push:'tap to shove, drag to pull',stretch:'drag to stretch',grab:'drag to pull',inflate:'drag up to swell, down to shrink',twist:'drag sideways to twist',smooth:'brush to smooth',restore:'brush to restore'};
+const VERBHINT={push:'tap to shove, drag to pull',stretch:'drag along the limb to lengthen or shorten it',grab:'drag to pull',inflate:'drag up to swell, down to shrink',twist:'drag sideways to twist',smooth:'brush to smooth',restore:'brush to restore'};
 $('#app').addEventListener('pointerdown',e=>{pointers.add(e.pointerId);
  if(pointers.size>1){if(stroke)endStroke();endHaul(false);pending=null;controls.enableRotate=true;tag.hidden=true;return}
  if(e.target!==cv||(e.pointerType=='mouse'&&e.button!==0)||!SM.length)return;
@@ -647,7 +701,7 @@ function hover(){const e=hovEv;hovEv=null;if(!e||stroke||pending||hauling)return
 /* ---------------- UI ---------------- */
 const ICON={push:'<path d="M3 12h12M11 8l4 4-4 4M20 4v16"/>',stretch:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',grab:'<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 9l3 3-3 3"/>',inflate:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>',
  twist:'<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h-4"/><path d="M12 8c-2 2-2 6 0 8"/>',smooth:'<path d="M3 9q4.5-5 9 0t9 0"/><path d="M3 16h18"/>',restore:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>'};
-const TOOLS=[['stretch','Stretch'],['grab','Pull'],['inflate','Inflate'],['twist','Twist'],['smooth','Smooth'],['restore','Restore'],['push','Push']];
+const TOOLS=[['push','Push'],['stretch','Stretch'],['grab','Pull'],['inflate','Inflate'],['twist','Twist'],['smooth','Smooth'],['restore','Restore']];
 $('#tools').innerHTML=TOOLS.map(([k,n],i)=>`<button data-t="${k}" aria-pressed="${k==st.tool}" title="${n} (${i+1})"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}</button>`).join('');
 function setTool(k){st.tool=k;document.querySelectorAll('#tools button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==k));hovKey=''}
 $('#tools').onclick=e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)};
@@ -690,7 +744,7 @@ function buildViews(){const VW=[['body','Body',()=>frameBody()]];
 let viewFns={};$('#views').onclick=e=>{const b=e.target.closest('button');if(b)viewFns[b.dataset.v]()};
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;const k=e.key.toLowerCase();
  if((e.metaKey||e.ctrlKey)&&k=='z'){e.preventDefault();(e.shiftKey?$('#redo'):$('#undo')).click();return}
- if(/^[1-7]$/.test(k)&&(k!='7'||H))setTool(TOOLS[+k-1][0]);if(k=='x')setSym(!st.sym);if(k=='f'||k=='escape')frameBody();
+ if(/^[1-7]$/.test(k)&&(k!='1'||H))setTool(TOOLS[+k-1][0]);if(k=='x')setSym(!st.sym);if(k=='f'||k=='escape')frameBody();
  if(k=='['||k==']'){const s=$('#size');s.value=+s.value+(k==']'?2:-2);s.oninput({target:s})}});
 
 /* ---------------- eyes ---------------- */
@@ -1426,7 +1480,7 @@ function useGLTF(gltf){clear();
   H.follow();H.hips0=H.J.Hips?H.J.Hips.y:0;addClothing(H);addPhysics(H);H.buildUI();buildPhysUI(H);buildLookUI(H);buildWearUI(H);bone0=null}
  for(const t of['t-body','t-face','t-wear'])document.getElementById(t).hidden=!H;setTab(H?'body':'arch');
  curMat=H?'skin':hasTex&&!/human\.json/.test(srcName)?'original':'clay';buildMats();applyMat(curMat);
- buildPoses();buildViews();setTool('stretch');$('#tools [data-t=push]').style.display=H?'':'none';
+ buildPoses();buildViews();setTool(H?'push':'stretch');$('#tools [data-t=push]').style.display=H?'':'none';
  skinAll(true);readouts();h0=parseFloat($('#hgt').textContent);s0=parseFloat($('#spn').textContent);readouts();
  if(clips.idle)setPose('idle');else setPose('rest');
  frameBody();if(tween)tween.t=1;
