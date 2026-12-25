@@ -17,8 +17,8 @@ It is a single web page, built with [three.js](https://threejs.org). It needs no
 | **Body** | Sex, age (25–90), height, weight, muscle, breast size and seven skin tones, plus 19 regional sliders (shoulder breadth, torso length, limb lengths, hand and foot size…). Readouts are in real units: height in cm, weight in kg, limb lengths in cm, foot length with EU shoe size. |
 | **Face** | 47 measured face sliders (nose bridge, nostril width, eye spacing, jaw, chin, cheekbones, ears…), shown as millimetres from average. 11 expressions (smile, laugh, surprise, anger, sadness, disgust, fear, pout, wink, asleep) with 24 fine controls and natural blinking. Eye colour, eyebrow density, and eight strand-hair styles in eight colours. |
 | **Wear** | Tops, bottoms and footwear cut from the body itself, in cotton jersey, denim, wool knit, linen, silk or leather, in 12 colours with an adjustable fit. Garments follow every slider, sculpt and pose. Skirts are simulated cloth that hangs, swings and drapes by fabric weight. |
-| **Sculpt tools** | **Stretch** (drag a hand down and the whole arm lengthens from the shoulder; pull a fingertip, the head or a foot), **Pull**, **Inflate**, **Twist**, **Smooth**, **Restore**, with mirror symmetry and a one-joint mode. The skeleton is rebuilt from the clay, so a sculpted body still animates correctly. |
-| **Push** | Tap the body to shove it, or drag a hand, the hips or the head to pull. The force is shown in newtons. The body braces, takes a recovery step, or falls and gets up again. |
+| **Sculpt tools** | **Stretch** (drag along a limb, the torso or the neck and its bones lengthen or shorten, between 80% and 125% of their length; the head, hands and feet keep their shape), **Twist** (turns bones about their own axis, up to 20° each and 8° per spine segment), **Pull** and **Inflate** (move or swell soft tissue as far as skin would give in one stroke), **Smooth**, **Restore**, with mirror symmetry and a one-joint mode. The skeleton is rebuilt from the clay, so a sculpted body still animates correctly. |
+| **Push** (default tool) | Tap the body to shove it, or drag a hand, the hips or the head to pull. The force is shown in newtons. The body braces, takes a recovery step, or falls and gets up again. |
 | **Look at / zoom** | Tap a finger, an eye or a foot to fly in close. Scroll or pinch to zoom anywhere, and drag the background to turn. |
 | **Pose** | Rest, Stand, Look around, Walk, Catwalk, Run, Sneak, Zombie, Sad, Dance, Batter. |
 | **Motion and physics** | A body with real mass, joints, muscles and balance (see *Physics and anatomy* below). *Shove*, *Go limp* and *Get up* buttons, a body-composition readout (BMI, body fat, volume), and switches for travelling, camera and whether the body can lose its balance. All on the Body tab. |
@@ -63,7 +63,7 @@ Nothing is saved between visits: reloading the page resets the figure.
 
 - **Body and shapes:** the figure is MakeHuman's hm08 base mesh. Sliders blend MakeHuman's measured *targets* (vertex offsets) the same way MakeHuman does: sex × age × muscle × weight macro grids, plus regional and face targets. Shapes are computed on the CPU, so sculpting stays on top of the slider shape instead of being lost.
 - **Skeleton:** a Mixamo-compatible rig (from MPFB2's `rig.mixamo.json` and `weights.mixamo.json`). Joint positions are recomputed from the mesh after every slider or sculpt change, and bone orientations are matched to Mixamo's so its animations retarget onto the body.
-- **Sculpting:** edits are applied in the mesh's rest (bind) space through each vertex's inverse skinning matrix, so they work in any pose. *Stretch* weights vertices along the bone chain from an anatomical anchor (shoulder, knuckle, hip, neck).
+- **Sculpting:** edits are applied in the mesh's rest (bind) space through each vertex's inverse skinning matrix, so they work in any pose. *Stretch* and *Twist* act on the bones: each bone changes length or turns along its own axis, everything beyond it moves rigidly, and the skin follows by its bone weights, so a drag can never shear or flatten the body.
 - **Skin, brows and stubble:** a texture rendered on the GPU in the mesh's UV layout from region masks: mottling, flushed cheeks, nose and ears, lip colour, eyebrow strands and scalp stubble.
 - **Hair:** 3,600–4,400 strand cards per style grown from scalp points, combed along a part, under gravity, hugging the skull and kept outside the head and shoulders.
 - **Clothing:** garments are cut from the body by skeleton-based region masks with clean clipped hems, offset from the skin and smoothed to drape. Skirts are a simulated cloth tube held at the hips.
@@ -121,6 +121,7 @@ Brows, lashes, hair, skin detail, fabrics and garments are generated in the brow
 ## Known limits
 
 - Walking, running and dancing are recorded motion with physics applied on top; the body does not learn to walk by itself. Getting up is a guided movement, not a simulated one.
+- In a deep recovery step an ankle can briefly bend past its normal range.
 - Fingers, toes and the face are not simulated. Limbs collide with the floor but not with each other or the torso, so they can overlap in a fall.
 - Strength, body fat and joint ranges are population estimates, not measurements of a person.
 - A long, narrow skirt cannot take a full running stride, so legs can show through it when running. Garments other than skirts don't wrinkle.
