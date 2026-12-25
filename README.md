@@ -50,12 +50,13 @@ Nothing is saved between visits: reloading the page resets the figure.
 |---|---|
 | `index.html` | The whole application (HTML, CSS and JavaScript). Loads three.js 0.170 from the jsDelivr CDN. |
 | `physics.js` | The physics and anatomy engine: body segments, joints, muscles, balance, soft tissue, hair, cloth, breathing. No page code, so it can be tested on its own. |
+| `surface.js` | Subdivision for the visible skin and clothes. |
 | `human.json` | The rigged body as a base64-encoded GLB: a MakeHuman mesh with a Mixamo-named skeleton, eyes, lashes, teeth, tongue and 10 animations. |
 | `shapes.json` | 211 shape targets (body, face, expressions), skeleton joint definitions, eye fitting data and region masks for skin, brows and hair. |
 | `eye_brown.png` | MakeHuman eye texture; iris colours are generated from it in the browser. |
 | `offline/CORPUS.html` | Self-contained offline build of everything above. |
 | `docs/joint-volume.png` | Before/after picture of the joint-shape fix. |
-| `tools/` | Scripts used to produce the data files (see below), and `test-physics.mjs`, which checks the physics numerically. |
+| `tools/` | Scripts used to produce the data files (see below), and `test-physics.mjs` and `test-surface.mjs`, which check the physics and the surface code. |
 
 ---
 
@@ -64,9 +65,12 @@ Nothing is saved between visits: reloading the page resets the figure.
 - **Body and shapes:** the figure is MakeHuman's hm08 base mesh. Sliders blend MakeHuman's measured *targets* (vertex offsets) the same way MakeHuman does: sex × age × muscle × weight macro grids, plus regional and face targets. Shapes are computed on the CPU, so sculpting stays on top of the slider shape instead of being lost.
 - **Skeleton:** a Mixamo-compatible rig (from MPFB2's `rig.mixamo.json` and `weights.mixamo.json`). Joint positions are recomputed from the mesh after every slider or sculpt change, and bone orientations are matched to Mixamo's so its animations retarget onto the body.
 - **Sculpting:** edits are applied in the mesh's rest (bind) space through each vertex's inverse skinning matrix, so they work in any pose. *Stretch* and *Twist* act on the bones: each bone changes length or turns along its own axis, everything beyond it moves rigidly, and the skin follows by its bone weights, so a drag can never shear or flatten the body.
-- **Skin, brows and stubble:** a texture rendered on the GPU in the mesh's UV layout from region masks: mottling, flushed cheeks, nose and ears, lip colour, eyebrow strands and scalp stubble.
+- **Visible surface:** the mesh you shape is light, so edits stay fast. What is drawn is that mesh after a Loop subdivision (four times the triangles, on the same bones), kept in step by `surface.js`. Skin under clothing is left out of the drawing, so it cannot poke through.
+- **Skin:** a texture rendered on the GPU in the mesh's UV layout: uneven pigment, blood showing at the cheeks, knuckles, elbows and knees, darker hollows, lip colour and scalp stubble. Light bleeds past the shadow edge, red furthest, as it does in real skin.
+- **Eyes and brows:** the eyes follow the viewer within a natural range, with small quick movements. Eyebrows are single hairs rooted in the skin.
+- **Posture:** the recorded motions hold the collarbones high and the head low; both are eased back to a relaxed stance.
 - **Hair:** 3,600–4,400 strand cards per style grown from scalp points, combed along a part, under gravity, hugging the skull and kept outside the head and shoulders.
-- **Clothing:** garments are cut from the body by skeleton-based region masks with clean clipped hems, offset from the skin and smoothed to drape. Skirts are a simulated cloth tube held at the hips.
+- **Clothing:** each garment is a signed distance field on the average body, cut into the mesh along its zero line, so hems are smooth curves. It is offset from the skin, smoothed to span small bumps, subdivided, and its edge is folded back. Shirts hang over trousers and tuck into skirts. Skirts are a simulated cloth tube held at the hips.
 - **Physics:** see the next section.
 - **Joint shape:** standard (linear blend) skinning averages bone matrices, which shrinks joints as they bend and collapses wrists as they twist. Each frame every bone's motion is also turned into a dual quaternion, and each vertex blends those instead, which keeps volume. The two results are mixed by the Joint volume slider, because pure dual quaternions can bulge slightly at very sharp bends. The same blend runs in the shader for the body, clothing and hair, and on the CPU for picking, sculpting and measuring, so tools always hit what you see.
 
@@ -114,7 +118,7 @@ python3 tools/build-offline.py
 - **Animations:** [Mixamo](https://www.mixamo.com) (Adobe). Mixamo animations are free to use in projects under Adobe's terms, but may not be redistributed as standalone animation files. Here they ship only baked into the CORPUS model.
 - **3D engine:** [three.js](https://threejs.org), MIT licence.
 - **Fonts:** Inter Tight and Instrument Serif, via Google Fonts (SIL Open Font License).
-- **CORPUS code** (`index.html`, `physics.js`, `tools/`): no licence has been chosen yet, so all rights are reserved by the author until one is added.
+- **CORPUS code** (`index.html`, `physics.js`, `surface.js`, `tools/`): no licence has been chosen yet, so all rights are reserved by the author until one is added.
 
 Brows, lashes, hair, skin detail, fabrics and garments are generated in the browser from the body's own geometry; they contain no third-party assets.
 
@@ -125,5 +129,5 @@ Brows, lashes, hair, skin detail, fabrics and garments are generated in the brow
 - Fingers, toes and the face are not simulated. Limbs collide with the floor but not with each other or the torso, so they can overlap in a fall.
 - Strength, body fat and joint ranges are population estimates, not measurements of a person.
 - A long, narrow skirt cannot take a full running stride, so legs can show through it when running. Garments other than skirts don't wrinkle.
-- Hair tips and garment hems can look rough in extreme close-ups.
+- Hair tips can look rough in extreme close-ups. Shoes and boots still follow the shape of the toes.
 - The page downloads about 10 MB on first load.

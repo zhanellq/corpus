@@ -9,7 +9,8 @@ root = pathlib.Path(__file__).resolve().parent.parent
 src = (root / "index.html").read_text()
 i = src.index('<script type="module">'); j = src.index("</script>", i)
 mod = src[i + len('<script type="module">'):j].replace("from 'three/addons/", "from 'three/examples/jsm/")
-mod = mod.replace("from './physics.js'", "from '../physics.js'")  # the bundle source sits in tools/
+for f in ("physics", "surface"):
+    mod = mod.replace(f"from './{f}.js'", f"from '../{f}.js'")  # the bundle source sits in tools/
 mod = mod.replace("'eye_brown.png'", "(window.__EMBED?window.__EMBED.eye:'eye_brown.png')")
 shim = ("const __E=window.__EMBED;if(__E){const _f=window.fetch.bind(window);window.fetch=(u,...a)=>{"
         "const k={'human.json':'human','shapes.json':'shapes'}[u];if(k)return Promise.resolve(new Response(__E[k],"
