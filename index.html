@@ -43,9 +43,10 @@ button,input{font:inherit;color:inherit}
 .tools .mini:disabled{opacity:.35;cursor:default}
 .tools button:hover:not([aria-pressed=true]){color:var(--ink)}
 @media(max-height:880px){.tools button{min-height:50px;padding:5px 4px}.tools .mini{min-height:32px}}
+@media(max-height:740px) and (min-width:821px){.tools{top:auto;transform:none;bottom:14px;max-height:calc(100% - 92px);overflow-y:auto;scrollbar-width:none}.tools button{min-height:42px;padding:3px 4px;gap:0}.tools button svg{width:20px;height:20px}.tools .mini{min-height:26px}}
 .side{right:max(14px,env(safe-area-inset-right));top:92px;bottom:max(14px,env(safe-area-inset-bottom));width:320px;display:flex;flex-direction:column}
 .tabs{display:flex;border-bottom:1px solid var(--line);flex:none}
-.tabs button{flex:1;min-height:44px;padding:0 4px;border:0;background:none;cursor:pointer;font-size:15px;color:var(--mut);border-bottom:2px solid transparent}
+.tabs button{flex:1 1 auto;white-space:nowrap;min-height:44px;padding:0 4px;border:0;background:none;cursor:pointer;font-size:15px;color:var(--mut);border-bottom:2px solid transparent}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .tabp{overflow-y:auto;padding:4px 16px 16px;flex:1;scrollbar-width:thin}
 .tabp h2{font-family:var(--serif);font-weight:400;font-size:26px;line-height:1.05;margin:12px 0 4px}
@@ -80,7 +81,7 @@ details.sub summary{font-family:var(--sans);font-size:14px;padding:6px 0;color:v
 .dock::-webkit-scrollbar{display:none}
 .grp{display:flex;flex-direction:column;gap:5px;padding:9px 14px;border-left:1px solid var(--line);flex:none}
 .grp:first-child{border-left:0}
-.grp.poses{flex:1 1 200px;max-width:420px}
+.grp.poses{flex:1 0 210px;max-width:420px}
 .grp.poses .row{overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
 .grp.poses .chip{flex:none}
 .grp>span{font-size:12.5px;color:var(--mut)}
@@ -109,7 +110,42 @@ input[type=range]{width:110px;accent-color:var(--bur);height:30px;margin:0}
 .own label{text-decoration:underline;cursor:pointer;color:var(--ink)}
 #file{position:absolute;opacity:0;width:1px;height:1px}
 .err{color:var(--bur)}
+kbd{font:500 12px/1 var(--sans);display:inline-block;min-width:20px;padding:4px 6px;border:1px solid var(--line);border-bottom-width:2px;text-align:center;color:var(--ink);background:color-mix(in srgb,var(--stage) 55%,transparent);white-space:nowrap}
+.tools #tools button{position:relative}
+.tools #tools button em{position:absolute;right:5px;top:4px;font:500 11px/1 var(--sans);opacity:.6}
+.read b{white-space:nowrap}
+.menu{display:flex;gap:4px;pointer-events:auto}
+.menu .chip{background:var(--panel);display:flex;gap:8px;align-items:center}
+.menu .chip svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+dialog{border:1px solid var(--line);background:light-dark(#f6f2eb,#1c1915);color:var(--ink);padding:0;max-width:calc(100vw - 28px)}
+dialog::backdrop{background:rgba(20,16,12,.32)}
+#find{width:560px;margin-top:12vh}
+#find input{width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:16px 18px;font-size:18px;outline:none}
+#find ul{list-style:none;margin:0;padding:6px;max-height:min(420px,56vh);overflow-y:auto}
+#find li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 12px;cursor:pointer;min-height:42px}
+#find li small{font-size:13px;color:var(--mut)}
+#find li[aria-selected=true]{background:var(--ink);color:var(--stage)}
+#find li[aria-selected=true] small{color:inherit;opacity:.75}
+#find .none{color:var(--mut);cursor:default}
+#keys{width:820px;max-height:86vh}
+#keys header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 6px}
+#keys h2{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1;margin:0}
+#keys .cols{columns:3 220px;column-gap:28px;padding:6px 20px 12px}
+#keys section{break-inside:avoid;padding-bottom:12px}
+#keys h3{font-family:var(--serif);font-weight:400;font-size:20px;margin:0 0 4px}
+#keys dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;font-size:14px;align-items:center}
+#keys dd{margin:0;text-align:right}
+#keys p{margin:0;padding:0 20px 18px;font-size:14px;color:var(--mut)}
+.toast{position:absolute;z-index:5;left:50%;bottom:118px;transform:translateX(-50%);padding:8px 14px;background:var(--ink);color:var(--stage);font-size:14px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 28px)}
+.toast button{border:0;background:none;text-decoration:underline;cursor:pointer;padding:4px 0;white-space:nowrap}
+#unhide{position:absolute;z-index:3;right:14px;top:14px;background:var(--panel)}
+.bare .tools,.bare .side,.bare .dock,.bare .top,.bare .tag{display:none!important}
+.sl.flash{animation:in 1.2s ease-out}
+@media(pointer:coarse){.tools #tools button em,.menu kbd,#find kbd{display:none}}
+@media(max-width:1100px){.menu .lbl{display:none}}
 @media(max-width:820px){
+ .menu .wide{display:none}.menu .lbl{display:inline}.menu{margin-left:auto}.read{margin-left:0}.read>div{display:none}.top{gap:8px;padding:6px 0}.brand b{font-size:19px;padding-left:4px}
+ .toast{bottom:190px}
  .read{gap:14px}.read .opt{display:none}.read b{font-size:22px}.brand i{display:none}.top{flex-wrap:nowrap}
  #archBtn{display:block}
  .tools{top:auto;transform:none;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 84px);left:50%;transform:translateX(-50%);display:flex;max-width:calc(100% - 28px);overflow-x:auto;padding:4px}
@@ -133,6 +169,12 @@ input[type=range]{width:110px;accent-color:var(--bur);height:30px;margin:0}
 
 <header class="panel top">
   <div class="brand"><b>CORPUS</b><i>Specimen H-1876, a body in clay</i></div>
+  <div class="menu">
+    <button class="chip" id="mFind" title="Find any slider, style, pose or action"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg><span class="lbl">Find</span><kbd>/</kbd></button>
+    <button class="chip wide" id="mPhoto" title="Save a picture (C)" aria-label="Save a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button class="chip wide" id="mHide" title="Hide the panels (H)" aria-label="Hide the panels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="chip wide" id="mKeys" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM7 14h10M7 10.5h.01M10.3 10.5h.01M13.6 10.5h.01M17 10.5h.01"/></svg></button>
+  </div>
   <div class="read">
     <div id="rh"><span>Height</span><b id="hgt">1.80 m</b></div>
     <div id="rs" class="opt"><span id="spnL">Arm span</span><b id="spn">–</b></div>
@@ -172,6 +214,11 @@ input[type=range]{width:110px;accent-color:var(--bur);height:30px;margin:0}
 
 <div class="tag" id="tag" hidden></div>
 
+<button class="chip" id="unhide" hidden>Show panels</button>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="find" aria-label="Find anything"><input id="findQ" type="text" placeholder="Try: nose, ponytail, walk, save…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="findL" aria-label="Find a slider, style, pose or action"><ul id="findL" role="listbox"></ul></dialog>
+<dialog id="keys" aria-labelledby="keysH"><header><h2 id="keysH">Keyboard shortcuts</h2><button class="chip" id="keysX">Close</button></header><div class="cols" id="keysL"></div><p>On a slider, the arrow keys fine-tune it and double-clicking its name puts it back to average. Your specimen is kept in this browser between visits.</p></dialog>
+<input type="file" id="specFile" accept=".json,application/json" hidden>
 <div class="panel hint" id="hint">
   <h1>The body is clay</h1>
   <p class="sub">An index of human territories, open to alteration.</p>
@@ -185,6 +232,7 @@ input[type=range]{width:110px;accent-color:var(--bur);height:30px;margin:0}
     <li><b>Push</b><span>Shove the body or drag it by a hand. It has real weight: it steps, or falls.</span></li>
     <li><b>Tap</b><span>Tap a finger, an eye or a foot to fly in close.</span></li>
     <li><b>Turn and zoom</b><span>Drag the background to turn. Scroll or pinch to zoom anywhere.</span></li>
+    <li><b>Find</b><span>Press <kbd>/</kbd> to find any control by name, or <kbd>?</kbd> for all the shortcuts.</span></li>
   </ul>
   <button class="go" id="go" disabled>Enter the studio</button>
   <p class="own">Have your own rigged figure? <label for="file">Load a .glb model</label><input type="file" id="file" accept=".glb,.gltf,model/gltf-binary"></p>
@@ -251,7 +299,7 @@ if(!COARSE){try{composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget
  composer.addPass(ao);composer.addPass(new OutputPass());composer.addPass(new SMAAPass(innerWidth*renderer.getPixelRatio(),innerHeight*renderer.getPixelRatio()))}catch(e){composer=null}}
 let vis={k:1};
 function insets(){const w=innerWidth,h=innerHeight,r=(sel)=>{const e=$(sel);if(!e||e.hidden||getComputedStyle(e).display=='none')return null;return e.getBoundingClientRect()};
- let L=0,R=0,T=70,B=0;const narrow=w<=820;
+ let L=0,R=0,T=82,B=0;const narrow=w<=820;
  const tl=r('.tools'),sd=r('#side'),dk=r('#dock');
  if(narrow){B=Math.max(dk?h-dk.top:0,tl?h-tl.top:0)}else{if(tl)L=tl.right;if(sd)R=w-sd.left;if(dk)B=h-dk.top}
  const cx=(L+w-R)/2,cy=(T+h-B)/2;camera.setViewOffset(w,h,-(cx-w/2),-(cy-h/2),w,h);vis={k:h/Math.max(200,h-T-B)}}
@@ -641,13 +689,13 @@ function endStroke(){const s=stroke;stroke=null;if(s&&s.moved&&H&&H.updateHair)H
 /* ---------------- history ---------------- */
 function restore(snap){if(H)H.tw={...snap.T};if(H&&snap.E)H.ex={...snap.E};if(H&&snap.L){const o=H.look;H.look={...snap.L};if(o.eyeC!==H.look.eyeC)H.setEyeColour(H.look.eyeC);if(o.hair!==H.look.hair||o.hairC!==H.look.hairC||o.brow!==H.look.brow)H.setHair()}if(H&&snap.W&&H.wear){for(const sl of['top','bottom','feet']){const o=H.wear[sl],n=snap.W[sl];H.wear[sl]={...n};if(o.style!==n.style)H.buildWear(sl);else if(o.fabric!==n.fabric||o.col!==n.col)H.dressWear(sl)}H.redrawWear&&H.redrawWear()}if(H&&snap.V)H.setVals(snap.V,false);SM.forEach((S,i)=>{S.P.set(snap.P[i]);syncGeo(S)});if(H){H.follow();H.ui();H.syncLook&&H.syncLook()}else boneRestore(snap.B);root.updateMatrixWorld(true);skinAll(true);readouts()}
 function cur(){if(H&&H.blink){H.blink=0;H.blinkP=-1;H.blinkT=3;H.applyExpr()}return{T:H?{...H.tw}:null,P:SM.map(S=>S.P.slice()),B:H?null:boneSnap(),V:H?{...H.vals}:null,E:H&&H.ex?{...H.ex}:null,L:H&&H.look?{...H.look}:null,W:H&&H.wear?JSON.parse(JSON.stringify(H.wear)):null}}
-function hist(){$('#undo').disabled=!undoS.length;$('#redo').disabled=!redoS.length;$('#alt').textContent=log.length;$('#t-arch').textContent=log.length?`Archive (${log.length})`:'Archive'}
+function hist(){$('#undo').disabled=!undoS.length;$('#redo').disabled=!redoS.length;$('#alt').textContent=log.length;$('#t-arch').textContent=log.length?`Archive (${log.length})`:'Archive';autosave()}
 $('#undo').onclick=()=>{const u=undoS.pop();if(!u)return;redoS.push({snap:cur(),entry:u.entry});restore(u.snap);log.splice(log.indexOf(u.entry),1);renderLog();hist()};
 $('#redo').onclick=()=>{const r=redoS.pop();if(!r)return;undoS.push({snap:cur(),entry:r.entry});restore(r.snap);log.unshift(r.entry);renderLog();hist()};
-$('#reset').onclick=()=>{if(!log.length)return;undoS.push({snap:cur(),entry:{verb:'Reset',where:'Whole body',amt:''}});
- if(H){H.tw={};H.setVals({...H.start},false);const S=H.S;H.computeRender();S.P.set(H.RS);syncGeo(S);H.follow();H.ui();root.updateMatrixWorld(true);skinAll(true);readouts()}else restore({P:SM.map(S=>S.orig),B:bone0});
+$('#reset').onclick=()=>{if(!log.length)return;if(H){startFresh();log.length=0;redoS.length=0;renderLog();hist();return}undoS.push({snap:cur(),entry:{verb:'Reset',where:'Whole body',amt:''}});restore({P:SM.map(S=>S.orig),B:bone0});
  log.length=0;redoS.length=0;renderLog();hist()};
-function logEntry(entry,snap){undoS.push({snap,entry});if(undoS.length>60)undoS.shift();redoS.length=0;log.unshift(entry);renderLog();hist()}
+let logT=0;function logEntry(entry,snap){const now=performance.now(),l=log[0],u=undoS[undoS.length-1],same=now-logT<1500&&l&&u&&u.entry===l&&entry.verb=='Set'&&l.verb=='Set'&&l.where==entry.where;logT=now;if(same){l.amt=entry.amt;redoS.length=0;renderLog();hist();return} // a run of small steps is one alteration
+ undoS.push({snap,entry});if(undoS.length>60)undoS.shift();redoS.length=0;log.unshift(entry);renderLog();hist()}
 function renderLog(){$('#logEmpty').hidden=log.length>0;
  $('#logList').innerHTML=log.map((e,i)=>`<li data-i="${i}"><span class="no">No. ${String(log.length-i).padStart(3,'0')}</span><span><b>${e.verb}</b> ${esc(e.where.toLowerCase())}${e.sym?' <i>and its mirror</i>':''}</span><span class="amt">${e.amt}</span></li>`).join('')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -724,7 +772,7 @@ function hover(){const e=hovEv;hovEv=null;if(!e||stroke||pending||hauling)return
 const ICON={push:'<path d="M3 12h12M11 8l4 4-4 4M20 4v16"/>',stretch:'<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',grab:'<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 9l3 3-3 3"/>',inflate:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>',
  twist:'<path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h-4"/><path d="M12 8c-2 2-2 6 0 8"/>',smooth:'<path d="M3 9q4.5-5 9 0t9 0"/><path d="M3 16h18"/>',restore:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>'};
 const TOOLS=[['push','Push'],['stretch','Stretch'],['grab','Pull'],['inflate','Inflate'],['twist','Twist'],['smooth','Smooth'],['restore','Restore']];
-$('#tools').innerHTML=TOOLS.map(([k,n],i)=>`<button data-t="${k}" aria-pressed="${k==st.tool}" title="${n} (${i+1})"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}</button>`).join('');
+$('#tools').innerHTML=TOOLS.map(([k,n],i)=>`<button data-t="${k}" aria-pressed="${k==st.tool}" title="${n} (${i+1})"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}<em aria-hidden="true">${i+1}</em></button>`).join('');
 function setTool(k){st.tool=k;document.querySelectorAll('#tools button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==k));hovKey=''}
 $('#tools').onclick=e=>{const b=e.target.closest('button');if(b)setTool(b.dataset.t)};
 $('#size').oninput=e=>{st.size=+e.target.value/100;$('#sizeOut').textContent=e.target.value+' cm';hovKey=''};
@@ -738,7 +786,7 @@ function setTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAtt
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab)};
 function buildMats(){$('#mats').innerHTML=Object.entries(PRESETS).filter(([k,p])=>(k!='original'||hasTex)&&(!p.human||H)).map(([k,p])=>`<button class="sw" data-m="${k}" title="${p.n}" aria-label="${p.n}" aria-pressed="${k==curMat}" style="background:${p.sw}"></button>`).join('')}
 $('#mats').onclick=e=>{const b=e.target.closest('button');if(b)applyMat(b.dataset.m)};
-function applyMat(k){curMat=k;const p=PRESETS[k];
+function applyMat(k){curMat=k;autosave();const p=PRESETS[k];
  for(const S of SM){if(S.isEye)continue;S.m.material=k=='original'?origMats.get(S.m):mat}
  if(k=='skin'&&H)p.color=H.toneColor();
  const skm=k=='skin'&&H&&H.skinMaps;mat.map=skm?H.skinMaps.map:null;mat.roughnessMap=skm?H.skinMaps.rough:null;grain.repeat.setScalar(skm?42:9);skinK.value=skm?1:0;
@@ -749,7 +797,7 @@ const POSE={rest:'Rest',idle:'Stand',look:'Look around',walk:'Walk',catwalk:'Cat
 let curPose='rest';
 function buildPoses(){const all=Object.keys(clips),known=Object.keys(POSE).filter(k=>clips[k]),ks=['rest',...(known.length?known:all)];$('#poses').innerHTML=ks.map(k=>`<button class="chip" data-p="${esc(k)}" aria-pressed="${k==curPose}">${esc(POSE[k]||k)}</button>`).join('');$('#poses').closest('.grp').hidden=ks.length<2}
 $('#poses').onclick=e=>{const b=e.target.closest('button');if(b)setPose(b.dataset.p)};
-function setPose(k){curPose=k;document.querySelectorAll('#poses button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==k));
+function setPose(k){curPose=k;autosave();document.querySelectorAll('#poses button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==k));
  if(mixer){const next=k=='rest'?null:mixer.clipAction(clips[k]);
   if(action&&action!==next)action.fadeOut(.35);
   if(next){next.reset().setEffectiveWeight(1).fadeIn(.35).play();playing=true}
@@ -764,10 +812,113 @@ function buildViews(){const VW=[['body','Body',()=>frameBody()]];
  viewFns=Object.fromEntries(VW.map(v=>[v[0],v[2]]));
  $('#views').innerHTML=VW.map(v=>`<button class="chip" data-v="${v[0]}">${v[1]}</button>`).join('')}
 let viewFns={};$('#views').onclick=e=>{const b=e.target.closest('button');if(b)viewFns[b.dataset.v]()};
-addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;const k=e.key.toLowerCase();
- if((e.metaKey||e.ctrlKey)&&k=='z'){e.preventDefault();(e.shiftKey?$('#redo'):$('#undo')).click();return}
- if(/^[1-7]$/.test(k)&&(k!='1'||H))setTool(TOOLS[+k-1][0]);if(k=='x')setSym(!st.sym);if(k=='f'||k=='escape')frameBody();
- if(k=='['||k==']'){const s=$('#size');s.value=+s.value+(k==']'?2:-2);s.oninput({target:s})}});
+
+/* ---------------- commands: one list feeds the keyboard, the finder and the shortcut sheet ---------------- */
+const APPLE=/Mac|iPhone|iPad/.test(navigator.platform||''),press=q=>{const b=document.querySelector(q);if(b&&!b.disabled)b.click();return!!b};
+let toastT=0;function toast(msg,act,fn,ms=1900){const t=$('#toast');t.textContent=msg;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,ms)}
+let frozen=false;function freeze(v=!frozen){frozen=v;toast(v?'Motion paused':'Motion resumed')}
+function bare(v=!$('#app').classList.contains('bare')){$('#app').classList.toggle('bare',v);$('#unhide').hidden=!v;resize();if(v)toast('Panels hidden. H brings them back.')}
+function cycle(list,now,d){return list[(list.indexOf(now)+d+list.length)%list.length]}
+function stepPose(d){const ks=[...document.querySelectorAll('#poses button')].map(b=>b.dataset.p),k=cycle(ks,curPose,d);setPose(k);toast('Pose: '+(POSE[k]||k))}
+function stepMat(d){const ks=[...document.querySelectorAll('#mats button')].map(b=>b.dataset.m),k=cycle(ks,curMat,d);applyMat(k);toast('Material: '+PRESETS[k].n)}
+function brush(d){const i=$('#size');i.value=+i.value+d;i.oninput({target:i});toast('Brush '+i.value+' cm',null,null,900)}
+function openTab(t){setTab(t);if(innerWidth<=820){$('#side').classList.add('open');$('#archBtn').setAttribute('aria-expanded',true)}}
+function goSlider(id,tab){openTab(tab);const i=document.getElementById(id);if(!i)return;for(let e=i.parentElement;e;e=e.parentElement)if(e.tagName=='DETAILS')e.open=true;i.scrollIntoView({block:'center'});i.focus();const l=i.closest('.sl');l.classList.remove('flash');void l.offsetWidth;l.classList.add('flash')}
+function photo(){camera.clearViewOffset();camera.updateProjectionMatrix();if(composer)composer.render();else renderer.render(scene,camera); // the picture is centred on its own, without room for panels
+ cv.toBlob(b=>{if(!b)return toast('The picture could not be saved');download(b,'corpus-'+stampName()+'.png');toast('Picture saved')},'image/png');insets();camera.updateProjectionMatrix()}
+const stampName=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`};
+function download(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4e3)}
+function theme(){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';keepSet('corpus-theme',r.dataset.theme)}
+const keepSet=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},keepGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+{const t=keepGet('corpus-theme');if(t=='dark'||t=='light')document.documentElement.dataset.theme=t}
+
+/* ---- keeping a specimen: in this browser, or as a small file ---- */
+function specimen(){const S=H.S,o={corpus:1,vals:{...H.vals},ex:{...H.ex},look:{...H.look},wear:JSON.parse(JSON.stringify(H.wear)),tone:H.toneI,mat:curMat,pose:curPose,turn:{...H.tw}};
+ const c=cur(),q=new Int16Array(S.n*3);let any=false;for(let i=0;i<q.length;i++){q[i]=Math.max(-32767,Math.min(32767,Math.round((c.P[0][i]-H.RS[i])*500)));if(q[i])any=true}
+ if(any){const u=new Uint8Array(q.buffer);let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));o.clay=btoa(t);o.points=S.n}return o}
+/** Files come from anywhere, so only known names and numbers in range are taken. */
+function readSpecimen(o){if(!o||o.corpus!==1||typeof o!='object')throw new Error('not a specimen');const S=H.S,num=(v,a,b,d)=>typeof v=='number'&&isFinite(v)?Math.min(b,Math.max(a,v)):d,pick=(k,l,d)=>l.some(x=>x[0]===k)?k:d,I=(v,n,d)=>Number.isInteger(v)&&v>=0&&v<n?v:d,z=o.vals||{},V={},E={},L=o.look||{},W={},T={};
+ for(const k in H.vals){const m=document.getElementById('sl-'+k);V[k]=num(z[k],m?+m.min:-1,m?+m.max:1,H.vals[k])}
+ for(const k in H.ex)E[k]=num((o.ex||{})[k],0,1,0);for(const k in o.turn||{})if(H.J[k])T[k]=num(o.turn[k],-1,1,0);
+ for(const sl of['top','bottom','feet']){const w=(o.wear||{})[sl]||{},n=H.wear[sl];W[sl]={style:pick(w.style,WEAR[sl],n.style),fabric:Object.hasOwn(FABRICS,w.fabric)?w.fabric:n.fabric,col:I(w.col,CLOTHCOL.length,n.col),fit:num(w.fit,.6,2.2,1)}}
+ H.ex={...E};H.setVals(V);const P=H.RS.slice();
+ if(typeof o.clay=='string'&&o.points===S.n){const q=b64(o.clay,Int16Array);if(q.length===P.length)for(let i=0;i<P.length;i++)P[i]+=q[i]/500}
+ return{E,V,T,L:{hair:pick(L.hair,HSTYLE,H.look.hair),hairC:I(L.hairC,HAIRCOL.length,H.look.hairC),eyeC:I(L.eyeC,EYECOL.length,H.look.eyeC),brow:num(L.brow,0,1.6,1)},W,P:[P],B:null,tone:I(o.tone,TONES.length,H.toneI),mat:document.querySelector(`#mats [data-m="${CSS.escape(String(o.mat))}"]`)?o.mat:'skin',pose:typeof o.pose=='string'&&(o.pose=='rest'||Object.hasOwn(clips,o.pose))?o.pose:curPose}}
+function setTone(i){H.toneI=i;document.querySelectorAll('#tones .sw').forEach((x,k)=>x.setAttribute('aria-pressed',k==i));PRESETS.skin.color=H.toneColor();H.paintSkin()}
+function wearSpecimen(o,entry){const before=cur(),keepEx={...H.ex},keepV={...H.vals};let n;try{n=readSpecimen(o)}catch(e){H.ex=keepEx;H.setVals(keepV);throw e}
+ H.ex=keepEx;setTone(n.tone);restore(n);applyMat(n.mat);if(n.pose!=curPose)setPose(n.pose);logEntry(entry,before)}
+let keepT=0;function autosave(){if(!H||!H.ready)return;clearTimeout(keepT);keepT=setTimeout(()=>{if(stroke||(H&&H.dragSnap))return autosave();if(H)keepSet('corpus-specimen',JSON.stringify(specimen()))},900)}
+function saveFile(){if(!H)return;download(new Blob([JSON.stringify(specimen())],{type:'application/json'}),'specimen-'+stampName()+'.json');toast('Specimen saved as a file')}
+$('#specFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!H)return;try{if(f.size>4e6)throw 0;wearSpecimen(JSON.parse(await f.text()),{verb:'Opened',where:f.name.slice(0,60),amt:''});toast('Specimen opened')}catch(x){toast('That file is not a CORPUS specimen',null,null,3500)}};
+function resumeLast(){const t=keepGet('corpus-specimen');H.fresh=JSON.stringify(specimen());if(t&&t!==H.fresh)try{const o=JSON.parse(t);wearSpecimen(o,{verb:'Continued',where:'your last specimen',amt:''});H.resumed=true}catch(e){}H.ready=true}
+function startFresh(){wearSpecimen(JSON.parse(H.fresh),{verb:'Reset',where:'Everything',amt:''});toast('Back to the start. Undo brings your specimen back.',null,null,3000)}
+
+/* ---- the list ---- */
+const held=new Set();
+function commands(){const L=[],c=(group,name,keys,run,o={})=>L.push({group,name,keys:keys?[].concat(keys):[],run,...o}),human=!!H;
+ TOOLS.forEach(([k,n],i)=>{if(k!='push'||human)c('Tools',n+' tool',String(i+1),()=>{setTool(k);toast(n,null,null,900)},{sheet:n})});
+ c('Tools','Smaller brush','[',()=>brush(-2),{rep:1});c('Tools','Larger brush',']',()=>brush(2),{rep:1});
+ c('Tools','Mirror on or off','x',()=>{setSym(!st.sym);toast(st.sym?'Mirror on':'Mirror off')});c('Tools','Whole limb or one joint','j',()=>{$('#reach').click();toast($('#reach').textContent)});
+ c('Tools','Undo','mod+z',()=>press('#undo'),{rep:1});c('Tools','Redo',['mod+shift+z','mod+y'],()=>press('#redo'),{rep:1});
+ c('View','Turn and tilt',['arrowleft','arrowright','arrowup','arrowdown'],null,{show:'Arrow keys'});c('View','Slide the view',null,null,{show:'Shift + arrows'});c('View','Zoom in',['+','='],null);c('View','Zoom out',['-','_'],null);
+ const V={body:['f','Whole body'],head:['g','Head'],eyes:['e','Eyes'],rh:['n','Hand'],feet:['t','Feet']};for(const k in viewFns)if(V[k])c('View','Look at: '+V[k][1].toLowerCase(),V[k][0],viewFns[k],{sheet:V[k][1]});
+ c('View','Hide or show the panels','h',()=>bare());c('View','Light or dark background',null,theme,{words:'theme night'});
+ const PK={idle:'s',walk:'w',run:'r',dance:'d'};document.querySelectorAll('#poses button').forEach(b=>c('Motion','Pose: '+b.textContent,PK[b.dataset.p],()=>{freezeOff();setPose(b.dataset.p)},{sheet:PK[b.dataset.p]&&b.textContent,words:'animation move'}));
+ c('Motion','Previous pose',',',()=>stepPose(-1));c('Motion','Next pose','.',()=>stepPose(1));c('Motion','Pause or resume','space',()=>freeze(),{words:'freeze stop still'});
+ if(human){c('Motion','Shove the body','p',()=>{freezeOff();press('#ph-shove')},{words:'push fall'});c('Motion','Go limp or get up','l',()=>{freezeOff();press('#ph-limp')},{words:'fall ragdoll'});
+  c('Panels','Body panel','8',()=>openTab('body'),{sheet:'Body'});c('Panels','Face panel','9',()=>openTab('face'),{sheet:'Face'});c('Panels','Wear panel','0',()=>openTab('wear'),{sheet:'Wear'})}
+ c('Panels','Archive panel','a',()=>openTab('arch'),{sheet:'Archive',words:'history log'});c('Panels','Next material','m',()=>stepMat(1));
+ c('Panels','Find anything',['/','mod+k'],()=>openFind());c('Panels','Keyboard shortcuts','?',()=>openKeys(),{words:'help keys'});
+ c('Specimen','Save a picture','c',photo,{words:'photo screenshot image png camera'});
+ if(human){c('Specimen','Save as a file','mod+s',saveFile,{words:'export download specimen'});c('Specimen','Open a saved file','mod+o',()=>$('#specFile').click(),{words:'import load specimen'});
+  c('Specimen','New random body','shift+n',()=>{press('[data-act="rand-body"]');toast('New body. Undo to go back.')},{words:'specimen'});c('Specimen','New random face','shift+f',()=>{press('[data-act="rand-face"]');toast('New face. Undo to go back.')});
+  c('Specimen','Average body',null,()=>press('[data-act="avg-body"]'));c('Specimen','Average face',null,()=>press('[data-act="avg-face"]'));c('Specimen','Start fresh',null,startFresh,{words:'reset everything clear'})}
+ return L}
+const freezeOff=()=>{if(frozen)frozen=false};
+/* things worth finding that have no key of their own */
+function findables(){const L=commands().filter(c=>c.run),add=(group,name,run,words='')=>L.push({group,name,keys:[],run,words});
+ document.querySelectorAll('#mats button').forEach(b=>add('Material',b.title,()=>b.click(),'surface'));if(!H)return L;
+ for(const t of['body','face'])document.querySelectorAll('#tab-'+t+' input[type=range]').forEach(i=>{const l=i.closest('.sl'),d=i.closest('details'),n=l.querySelector('span').textContent;add('Slider',n,()=>goSlider(i.id,t),(d?d.querySelector('summary').textContent:'')+' '+t)});
+ HSTYLE.forEach(h=>add('Hair',h[0]=='none'?'No hair':h[1],()=>press(`[data-hs="${h[0]}"]`),'hairstyle hair'));HAIRCOL.forEach((h,i)=>add('Hair colour',h[0],()=>press(`[data-hc="${i}"]`),'hair color'));EYECOL.forEach((h,i)=>add('Eye colour',h[0],()=>press(`[data-ec="${i}"]`),'eyes color'));
+ Object.keys(EXPRESETS).forEach(k=>add('Expression',k,()=>press(`[data-ex="${k}"]`),'face mood emotion'));TONES.forEach((c,i)=>add('Skin tone',`Skin tone ${i+1} of ${TONES.length}`,()=>press(`[data-tone="${i}"]`)));
+ for(const sl of['top','bottom','feet']){WEAR[sl].forEach(([k,n])=>add('Wear',k=='none'?(sl=='feet'?n:'No '+sl):n,()=>press(`[data-ws="${sl}:${k}"]`),'clothes clothing '+sl));CLOTHCOL.forEach(([n],i)=>add('Wear',`${sl[0].toUpperCase()+sl.slice(1)} colour: ${n}`,()=>press(`[data-wc="${sl}:${i}"]`),'clothes color'));Object.entries(FABRICS).forEach(([k,[n]])=>add('Wear',`${sl[0].toUpperCase()+sl.slice(1)} fabric: ${n}`,()=>press(`[data-wf="${sl}:${k}"]`),'clothes'))}
+ return L}
+const KN={space:'Space',arrowleft:'←',arrowright:'→',arrowup:'↑',arrowdown:'↓'},keyText=k=>k.split('+').filter((x,i,a)=>x||a.length==1).map(x=>x=='mod'?(APPLE?'⌘':'Ctrl'):x=='shift'?(APPLE?'⇧':'Shift'):KN[x]||(x.length==1?x.toUpperCase():x)).join(APPLE?' ':' + ')||'+';
+const keyHTML=c=>c.show?`<kbd>${c.show}</kbd>`:c.keys.length?`<kbd>${esc(c.keys[0]=='+'?'+':keyText(c.keys[0]))}</kbd>`:'';
+/* ---- finder ---- */
+let found=[],sel=0,pool=[];
+function openFind(){pool=findables();const q=$('#findQ');q.value='';drawFind();if(!$('#find').open)$('#find').showModal();q.focus()}
+function drawFind(){const q=$('#findQ').value.toLowerCase().normalize('NFKD').trim().split(/\s+/).filter(Boolean);
+ const score=c=>{const n=c.name.toLowerCase(),h=n+' '+c.group.toLowerCase()+' '+(c.words||'').toLowerCase();let t=0;for(const w of q){const i=h.indexOf(w);if(i<0)return-1;t+=c.group.toLowerCase()==w?5:n==w?6:n.startsWith(w)?4:(' '+n).includes(' '+w)?3:n.includes(w)?2:(' '+h).includes(' '+w)?1:.3}return t};
+ found=q.length?pool.map((c,i)=>[score(c),i,c]).filter(x=>x[0]>=0).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,40).map(x=>x[2]):pool.filter(c=>['Specimen','View','Motion','Tools','Panels'].includes(c.group)&&c.name!='Find anything').sort((a,b)=>(b.group=='Specimen')-(a.group=='Specimen'));sel=0;
+ $('#findL').innerHTML=found.length?found.map((c,i)=>`<li role="option" id="fo${i}" data-i="${i}" aria-selected="${i==0}"><span>${esc(c.name)}</span><small>${esc(c.group)}</small>${keyHTML(c)||'<span></span>'}</li>`).join(''):'<li class="none">Nothing by that name. Try a body part, a garment or a pose.</li>';$('#findL').scrollTop=0;$('#findQ').setAttribute('aria-activedescendant',found.length?'fo0':'')}
+function selFind(i){if(!found.length)return;const o=$('#fo'+sel);if(o)o.setAttribute('aria-selected',false);sel=(i+found.length)%found.length;const n=$('#fo'+sel);n.setAttribute('aria-selected',true);n.scrollIntoView({block:'nearest'});$('#findQ').setAttribute('aria-activedescendant','fo'+sel)}
+function runFind(i){const c=found[i];if(!c)return;$('#find').close();cv.focus({preventScroll:true});c.run()}
+$('#findQ').oninput=drawFind;$('#findQ').onkeydown=e=>{if(e.key=='ArrowDown'){e.preventDefault();selFind(sel+1)}else if(e.key=='ArrowUp'){e.preventDefault();selFind(sel-1)}else if(e.key=='Enter'&&!e.isComposing){e.preventDefault();runFind(sel)}};
+$('#findL').onclick=e=>{const l=e.target.closest('li[data-i]');if(l)runFind(+l.dataset.i)};$('#findL').onpointermove=e=>{const l=e.target.closest('li[data-i]');if(l&&+l.dataset.i!=sel){const o=$('#fo'+sel);if(o)o.setAttribute('aria-selected',false);sel=+l.dataset.i;l.setAttribute('aria-selected',true)}};
+/* ---- shortcut sheet ---- */
+function openKeys(){const G=new Map();for(const c of commands()){if(!c.show&&!c.keys.length)continue;if(!G.has(c.group))G.set(c.group,[]);G.get(c.group).push(c)}
+ $('#keysL').innerHTML=[...G].map(([g,l])=>`<section><h3>${g}</h3><dl>${l.map(c=>`<dt>${esc(c.sheet||c.name)}</dt><dd>${keyHTML(c)}</dd>`).join('')}</dl></section>`).join('');if(!$('#keys').open)$('#keys').showModal()}
+$('#keysX').onclick=()=>$('#keys').close();for(const d of['#find','#keys'])$(d).addEventListener('click',e=>{if(e.target===$(d)){const r=$(d).getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$(d).close()}});
+$('#mFind').onclick=openFind;$('#mPhoto').onclick=photo;$('#mHide').onclick=()=>bare(true);$('#unhide').onclick=()=>bare(false);$('#mKeys').onclick=openKeys;
+/* ---- keys ---- */
+// shortcuts go by the letter; on keyboards that type another alphabet, by where the key sits
+const keyName=e=>{const k=e.key.toLowerCase();if(k==' ')return'space';if(/^[a-z]$/.test(k)||!/^(Key[A-Z]|Digit\d|Slash|Comma|Period|BracketLeft|BracketRight)$/.test(e.code)||k.charCodeAt(0)<128)return k;if(e.code=='Slash')return e.shiftKey?'?':'/';return({Comma:',',Period:'.',BracketLeft:'[',BracketRight:']'})[e.code]||e.code.slice(-1).toLowerCase()};
+const MOVE=/^(arrow(left|right|up|down)|[+=_-])$/;
+addEventListener('keydown',e=>{if(!$('#hint').hidden||document.querySelector('dialog[open]')||e.altKey||e.isComposing)return;
+ const t=e.target,k=keyName(e),mod=e.metaKey||e.ctrlKey,range=t.type=='range';if((t.tagName=='INPUT'&&!range)||t.tagName=='TEXTAREA'||t.isContentEditable)return;
+ if(range&&!mod&&/^(arrow|home|end|page)/.test(k))return; // the slider's own keys
+ if((k=='space'||k=='enter')&&/^(BUTTON|SUMMARY)$/.test(t.tagName))return;
+ if(k=='escape'){if(range||t.tagName=='BUTTON')t.blur();else if($('#app').classList.contains('bare'))bare(false);else frameBody();return}
+ if(!mod&&MOVE.test(k)){e.preventDefault();held.add(k);held.shift=e.shiftKey;return}if(k=='home'){frameBody();return}
+ const id=(mod?'mod+':'')+(e.shiftKey&&(mod||/^[a-z]$/.test(k))?'shift+':'')+k,c=commands().find(c=>c.run&&c.keys.includes(id));if(!c)return;e.preventDefault();if(e.repeat&&!c.rep)return;c.run()});
+addEventListener('keyup',e=>{held.delete(keyName(e));if(e.key=='Shift')held.shift=false;if(e.key=='Meta')held.clear()});addEventListener('blur',()=>held.clear());
+// after a mouse click the button lets go of the keyboard, so Space and Enter do not press it again
+addEventListener('click',e=>{if(e.detail>0){const b=e.target.closest('button');if(b&&b.closest('#app')&&!b.closest('dialog,#hint'))b.blur()}});
+const _sp=new THREE.Spherical(),_of=new V();
+function keyCamera(dt){if(!held.size||tween&&(tween=null))if(!held.size)return;const h=k=>held.has(k)?1:0,x=h('arrowright')-h('arrowleft'),y=h('arrowup')-h('arrowdown'),z=Math.max(h('-'),h('_'))-Math.max(h('+'),h('='));_of.subVectors(camera.position,controls.target);const L=_of.length();
+ if(held.shift&&(x||y)){const v=L*.55*dt,mx=camera.matrixWorld.elements,d=new V(mx[0]*x+mx[4]*y,mx[1]*x+mx[5]*y,mx[2]*x+mx[6]*y).multiplyScalar(v);camera.position.add(d);controls.target.add(d);return}
+ _sp.setFromVector3(_of);_sp.theta+=x*1.7*dt;_sp.phi=Math.min(controls.maxPolarAngle,Math.max(.05,_sp.phi-y*1.2*dt));_sp.radius=Math.min(controls.maxDistance,Math.max(controls.minDistance,L*Math.exp(z*1.5*dt)));camera.position.copy(controls.target).add(_of.setFromSpherical(_sp))}
 
 /* ---------------- eyes ---------------- */
 let eyesAdded=false;
@@ -889,7 +1040,7 @@ function makeHuman(D,S,eyes,lashes){
  const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
  const bulk=(verb,where,fn)=>{const snap=cur();fn();h.apply();h.ui();skinAll(true);readouts();logEntry({verb,where,amt:''},snap)};
  const onClick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.tone!=null){h.toneI=+b.dataset.tone;document.querySelectorAll('#tones .sw').forEach(x=>x.setAttribute('aria-pressed',x===b));PRESETS.skin.color=h.toneColor();h.paintSkin&&h.paintSkin();applyMat('skin');return}
+  if(b.dataset.tone!=null){autosave();h.toneI=+b.dataset.tone;document.querySelectorAll('#tones .sw').forEach(x=>x.setAttribute('aria-pressed',x===b));PRESETS.skin.color=h.toneColor();h.paintSkin&&h.paintSkin();applyMat('skin');return}
   const a=b.dataset.act;if(!a)return;const grp=a.endsWith('face')?'face':'body';
   if(a.startsWith('avg'))bulk('Averaged',grp=='face'?'the face':'the body',()=>{for(const sl of D.sliders)if(sl.grp==grp)h.vals[sl.id]=0;if(grp=='body')for(const m of MAC)h.vals[m.id]=D.defaults[m.id]});
   else bulk('Drew',grp=='face'?'a new face':'a new specimen',()=>{const v=h.vals;
@@ -1625,7 +1776,8 @@ function useGLTF(gltf){clear();
  skinAll(true);readouts();h0=parseFloat($('#hgt').textContent);s0=parseFloat($('#spn').textContent);readouts();
  if(clips.idle)setPose('idle');else setPose('rest');
  frameBody();if(tween)tween.t=1;
- $('#go').disabled=false;$('#prog').textContent=`Specimen ready: ${SM.reduce((a,S)=>a+S.canon.length,0).toLocaleString()} points of clay, ${bones.length} bones.`}
+ if(H&&srcName=='human.json')resumeLast();
+ $('#go').disabled=false;$('#go').focus({preventScroll:true});$('#prog').textContent=`Specimen ready: ${SM.reduce((a,S)=>a+S.canon.length,0).toLocaleString()} points of clay, ${bones.length} bones.`}
 let srcName='human.json';
 function fail(e){console.error(e);$('#prog').textContent='The model could not be read. '+(e&&e.message?e.message:'');$('#prog').className='err';$('#go').disabled=!SM.length}
 (async()=>{try{const files=['human.json','shapes.json'],got=[0,0];let tot=0;
@@ -1639,7 +1791,7 @@ function fail(e){console.error(e);$('#prog').textContent='The model could not be
  loader.parse(bin.buffer,'',useGLTF,fail)}catch(e){fail(e)}})();
 $('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;srcName=f.name;$('#prog').className='';$('#prog').textContent='Reading '+f.name+'…';$('#go').disabled=true;
  try{const buf=await f.arrayBuffer();loader.parse(buf,'',g=>{useGLTF(g);$('#hint').hidden=true},fail)}catch(err){fail(err)}};
-$('#go').onclick=()=>{$('#hint').hidden=true;cv.focus({preventScroll:true})};
+$('#go').onclick=()=>{$('#hint').hidden=true;cv.focus({preventScroll:true});if(H&&H.resumed){H.resumed=false;toast('Your last specimen is back.','Start fresh',startFresh,7000)}else if(!COARSE)toast('Press ? for shortcuts, / to find anything',null,null,4500)};
 
 window.__dbg={get composer(){return composer},step(dt){if(H){H.preMix();if(mixer&&playing)mixer.update(dt);H.postMix();H.motion(dt);H.physics(dt);H.tickWear(dt);showForce();dirty=true}},setPose,skinAll,pause(v){paused=v},render(){controls.update();if(composer)composer.render();else renderer.render(scene,camera)},renderer,scene,camera,controls,DQ,get byName(){return byName},get SM(){return SM},get root(){return root},get H(){return H}};
 /* ---------------- loop ---------------- */
@@ -1647,10 +1799,11 @@ const clock=new THREE.Clock();
 const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
 let paused=false;
 renderer.setAnimationLoop(()=>{if(paused)return;const raw=clock.getDelta(),dt=Math.min(raw,.05);
- if(H&&H.preMix)H.preMix();
+ keyCamera(Math.min(raw,.05));if(frozen&&hauling)frozen=false;
+ if(!frozen){if(H&&H.preMix)H.preMix();
  if(mixer&&(playing||(action&&action.isRunning()))){mixer.update(dt);dirty=true}
  if(H&&H.tick&&!stroke&&!pending)H.tick(dt);
- if(H&&H.motion){H.postMix();H.motion(dt);H.physics(dt);H.tickWear(dt);showForce()}
+ if(H&&H.motion){H.postMix();H.motion(dt);H.physics(dt);H.tickWear(dt);showForce()}}
  if(tween){tween.t=Math.min(1,tween.t+Math.min(raw,.2)/.95);const k=ease(tween.t);camera.position.lerpVectors(tween.p0,tween.p1,k);controls.target.lerpVectors(tween.t0,tween.t1,k);if(tween.t>=1)tween=null}
  controls.update();
  if(composer)composer.render();else renderer.render(scene,camera)});

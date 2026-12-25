@@ -26,7 +26,28 @@ It is a single web page, built with [three.js](https://threejs.org). It needs no
 | **Material** | Skin, clay, plaster, wax, porcelain, bronze, chrome. |
 | **Archive** | A numbered log of every alteration, with undo and redo. |
 
-Keyboard: `1`–`7` choose tools, `X` toggles mirror, `F` frames the body, `[` and `]` change brush size, and `Ctrl/Cmd+Z` undoes (add `Shift` to redo).
+### Finding things and working faster
+
+- **Find** (`/` or `Ctrl/Cmd+K`): type a few letters to reach any slider, hairstyle, colour, garment, pose, material or action. Choosing a slider opens its panel and hands it the keyboard, so the arrow keys fine-tune it straight away.
+- **Your specimen is kept** in this browser between visits. `Ctrl/Cmd+S` also saves it as a small file, and `Ctrl/Cmd+O` opens one.
+- **Pictures:** `C` saves the view as a PNG without the panels. `H` hides the panels.
+
+| Keys | What they do |
+|---|---|
+| `1`–`7`, `[` `]` | Choose a tool, change brush size |
+| `X`, `J` | Mirror on or off; whole limb or one joint |
+| Arrows, `Shift`+arrows, `+` `-` | Turn, slide and zoom the view |
+| `F` `G` `E` `N` `T` | Look at the whole body, head, eyes, hand, feet |
+| `S` `W` `R` `D`, `,` `.` | Stand, walk, run, dance; previous and next pose |
+| `Space` | Pause or resume motion |
+| `P`, `L` | Shove the body; go limp or get up |
+| `8` `9` `0` `A` | Body, Face, Wear and Archive panels |
+| `M` | Next material |
+| `Shift+N`, `Shift+F` | New random body, new random face |
+| `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` | Undo, redo |
+| `?` | Show all shortcuts |
+
+Shortcuts follow the letters on your keyboard; on non-Latin layouts they follow the position of the keys.
 
 ---
 
@@ -40,7 +61,7 @@ Keyboard: `1`–`7` choose tools, `X` toggles mirror, `F` frames the body, `[` a
   ```
   then open <http://localhost:8000>.
 
-Nothing is saved between visits: reloading the page resets the figure.
+The figure is stored only in your own browser. *Start fresh* in **Find**, or *Reset everything* in the Archive, returns to the original.
 
 ---
 
