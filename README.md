@@ -16,16 +16,17 @@ It is a single web page, built with [three.js](https://threejs.org). It needs no
 |---|---|
 | **Body** | Sex, age (25–90), height, weight, muscle, breast size and seven skin tones, plus 19 regional sliders (shoulder breadth, torso length, limb lengths, hand and foot size…). Readouts are in real units: height in cm, weight in kg, limb lengths in cm, foot length with EU shoe size. |
 | **Face** | 47 measured face sliders (nose bridge, nostril width, eye spacing, jaw, chin, cheekbones, ears…), shown as millimetres from average. 11 expressions (smile, laugh, surprise, anger, sadness, disgust, fear, pout, wink, asleep) with 24 fine controls and natural blinking. Eye colour, eyebrow density, and eight strand-hair styles in eight colours. |
-| **Wear** | Tops, bottoms and footwear cut from the body itself, in cotton jersey, denim, wool knit, linen, silk or leather, in 12 colours with an adjustable fit. Garments follow every slider, sculpt and pose. Skirts tent over the legs when walking. |
+| **Wear** | Tops, bottoms and footwear cut from the body itself, in cotton jersey, denim, wool knit, linen, silk or leather, in 12 colours with an adjustable fit. Garments follow every slider, sculpt and pose. Skirts are simulated cloth that hangs, swings and drapes by fabric weight. |
 | **Sculpt tools** | **Stretch** (drag a hand down and the whole arm lengthens from the shoulder; pull a fingertip, the head or a foot), **Pull**, **Inflate**, **Twist**, **Smooth**, **Restore**, with mirror symmetry and a one-joint mode. The skeleton is rebuilt from the clay, so a sculpted body still animates correctly. |
+| **Push** | Tap the body to shove it, or drag a hand, the hips or the head to pull. The force is shown in newtons. The body braces, takes a recovery step, or falls and gets up again. |
 | **Look at / zoom** | Tap a finger, an eye or a foot to fly in close. Scroll or pinch to zoom anywhere, and drag the background to turn. |
 | **Pose** | Rest, Stand, Look around, Walk, Catwalk, Run, Sneak, Zombie, Sad, Dance, Batter. |
-| **Motion and physics** | Walks, runs and dances travel through space in a wide loop, with steps scaled to leg length and feet kept on the floor. Breasts, belly, buttocks and thighs move on springs whose looseness follows weight, breast size and muscle. Hair swings with inertia and keeps hanging under gravity when the head tilts. Skirts lag and flare. Switches and sliders are on the Body tab. |
+| **Motion and physics** | A body with real mass, joints, muscles and balance (see *Physics and anatomy* below). *Shove*, *Go limp* and *Get up* buttons, a body-composition readout (BMI, body fat, volume), and switches for travelling, camera and whether the body can lose its balance. All on the Body tab. |
 | **Joint shape** | Elbows, knees, shoulders and wrists keep their volume when they bend or twist, instead of pinching thin. A *Joint volume* slider (Body tab, Motion and physics) runs from classic skinning to full volume; the default is 0.8. |
 | **Material** | Skin, clay, plaster, wax, porcelain, bronze, chrome. |
 | **Archive** | A numbered log of every alteration, with undo and redo. |
 
-Keyboard: `1`–`6` choose tools, `X` toggles mirror, `F` frames the body, `[` and `]` change brush size, and `Ctrl/Cmd+Z` undoes (add `Shift` to redo).
+Keyboard: `1`–`7` choose tools, `X` toggles mirror, `F` frames the body, `[` and `]` change brush size, and `Ctrl/Cmd+Z` undoes (add `Shift` to redo).
 
 ---
 
@@ -48,12 +49,13 @@ Nothing is saved between visits: reloading the page resets the figure.
 | Path | What it is |
 |---|---|
 | `index.html` | The whole application (HTML, CSS and JavaScript). Loads three.js 0.170 from the jsDelivr CDN. |
+| `physics.js` | The physics and anatomy engine: body segments, joints, muscles, balance, soft tissue, hair, cloth, breathing. No page code, so it can be tested on its own. |
 | `human.json` | The rigged body as a base64-encoded GLB: a MakeHuman mesh with a Mixamo-named skeleton, eyes, lashes, teeth, tongue and 10 animations. |
 | `shapes.json` | 211 shape targets (body, face, expressions), skeleton joint definitions, eye fitting data and region masks for skin, brows and hair. |
 | `eye_brown.png` | MakeHuman eye texture; iris colours are generated from it in the browser. |
 | `offline/CORPUS.html` | Self-contained offline build of everything above. |
 | `docs/joint-volume.png` | Before/after picture of the joint-shape fix. |
-| `tools/` | Scripts used to produce the data files (see below). |
+| `tools/` | Scripts used to produce the data files (see below), and `test-physics.mjs`, which checks the physics numerically. |
 
 ---
 
@@ -64,11 +66,29 @@ Nothing is saved between visits: reloading the page resets the figure.
 - **Sculpting:** edits are applied in the mesh's rest (bind) space through each vertex's inverse skinning matrix, so they work in any pose. *Stretch* weights vertices along the bone chain from an anatomical anchor (shoulder, knuckle, hip, neck).
 - **Skin, brows and stubble:** a texture rendered on the GPU in the mesh's UV layout from region masks: mottling, flushed cheeks, nose and ears, lip colour, eyebrow strands and scalp stubble.
 - **Hair:** 3,600–4,400 strand cards per style grown from scalp points, combed along a part, under gravity, hugging the skull and kept outside the head and shoulders.
-- **Clothing:** garments are cut from the body by skeleton-based region masks with clean clipped hems, offset from the skin and smoothed to drape. Skirts are hanging rings re-collided against the legs every frame.
-- **Physics:** the hips' forward travel in each animation is separated out and applied to the whole figure (root motion), scaled by leg length, so feet stay planted instead of sliding. Each frame the lowest point of the feet is held on the floor. Soft tissue, hair and skirts use damped springs that trail their anchor bones; the lag is turned into vertex offsets in the shader, in rest-pose space, so it works in every pose. Hair also re-aligns with gravity when the head tilts.
+- **Clothing:** garments are cut from the body by skeleton-based region masks with clean clipped hems, offset from the skin and smoothed to drape. Skirts are a simulated cloth tube held at the hips.
+- **Physics:** see the next section.
 - **Joint shape:** standard (linear blend) skinning averages bone matrices, which shrinks joints as they bend and collapses wrists as they twist. Each frame every bone's motion is also turned into a dual quaternion, and each vertex blends those instead, which keeps volume. The two results are mixed by the Joint volume slider, because pure dual quaternions can bulge slightly at very sharp bends. The same blend runs in the shader for the body, clothing and hair, and on the CPU for picking, sculpting and measuring, so tools always hit what you see.
 
   ![Before and after: a bent elbow and knee with classic skinning and with joint volume 0.8](docs/joint-volume.png)
+
+### Physics and anatomy
+
+- **Mass:** weight is no longer a guess. The mesh's volume is measured and split into 18 body segments, each with a density set by estimated body fat (from BMI, age and sex). That gives every segment its own mass, centre of mass and inertia, updated after every slider or sculpt.
+- **Joints:** knees and elbows are hinges; hips, shoulders, spine, neck, wrists and ankles are cones with limited twist, all with human ranges of motion.
+- **Muscles:** each joint has a maximum torque that depends on body mass, muscle, age and sex. Muscles hold a pose against gravity, and lose if the load is too big.
+- **Balance:** the body tracks its centre of mass and its *capture point* (where a foot must land to stop a fall). Small pushes are absorbed at the ankles, larger ones need a recovery step, and beyond its reach the body falls, arms out, then gets up through sitting or hands and knees.
+- **Falling and contact:** segments collide with the floor with friction. Nothing gains energy from nowhere.
+- **Walking:** planted feet are locked to the floor and the legs are solved to reach them. Cadence follows leg length under gravity (longer legs step more slowly), and the body leans into turns.
+- **Breathing:** rate and depth follow the oxygen cost of the current speed, and take time to recover after a run.
+- **Soft tissue:** fat and breast tissue moves as damped masses that stiffen with stretch, sagging relative to gravity in any posture.
+- **Hair and skirts:** hair is guide strands with length, weight, air drag and collision with the head and torso. Skirts are cloth with real fabric weights (70 g/m² silk to 800 g/m² leather), air drag and leg collision.
+
+Check it with (needs the npm packages below):
+
+```bash
+node tools/test-physics.mjs
+```
 
 ### Rebuilding the data (optional)
 
@@ -94,13 +114,15 @@ python3 tools/build-offline.py
 - **Animations:** [Mixamo](https://www.mixamo.com) (Adobe). Mixamo animations are free to use in projects under Adobe's terms, but may not be redistributed as standalone animation files. Here they ship only baked into the CORPUS model.
 - **3D engine:** [three.js](https://threejs.org), MIT licence.
 - **Fonts:** Inter Tight and Instrument Serif, via Google Fonts (SIL Open Font License).
-- **CORPUS code** (`index.html`, `tools/`): no licence has been chosen yet, so all rights are reserved by the author until one is added.
+- **CORPUS code** (`index.html`, `physics.js`, `tools/`): no licence has been chosen yet, so all rights are reserved by the author until one is added.
 
 Brows, lashes, hair, skin detail, fabrics and garments are generated in the browser from the body's own geometry; they contain no third-party assets.
 
 ## Known limits
 
-- Secondary motion is spring-based, not a full simulation: hair, skin and fabric don't collide with each other, and garments other than skirts don't wrinkle.
-- Joints use standard linear-blend skinning, so extreme bends (wrists, shoulders) can lose a little volume.
+- Walking, running and dancing are recorded motion with physics applied on top; the body does not learn to walk by itself. Getting up is a guided movement, not a simulated one.
+- Fingers, toes and the face are not simulated. Limbs collide with the floor but not with each other or the torso, so they can overlap in a fall.
+- Strength, body fat and joint ranges are population estimates, not measurements of a person.
+- A long, narrow skirt cannot take a full running stride, so legs can show through it when running. Garments other than skirts don't wrinkle.
 - Hair tips and garment hems can look rough in extreme close-ups.
 - The page downloads about 10 MB on first load.
